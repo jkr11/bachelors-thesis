@@ -14,7 +14,7 @@
 %%% Thesis meta-information 
 
 \title{Anyonic Tensor Networks \\ \large Symmetries, Categories and Circuits}
-\author{Jeremias Rieser \\ \small{advisors: C. Mendl and B. Decker}}
+\author{Jeremias Rieser \\ \small{Advisors: C. Mendl and B. Decker}}
 % \college{} / institute? get TUM template for this.
 % \date{} Declaration / Submission?
 
@@ -31,80 +31,53 @@
 
 
 %\setcounter{section}{0}
-\setcounter{secnumdepth}{-1}
+\renewcommand{\thechapter}{$\emptyset$}
 \chapter{Introduction}
-\label{sect:Introduction}
+\label{chap:Introduction}
 \input{chapters/intro.tex}
 \newpage
 
-\setcounter{secnumdepth}{2}
+\setcounter{chapter}{0}
+\renewcommand{\thechapter}{\arabic{chapter}}
 \chapter{Background}
-\label{sect:background}
+\label{chap:background}
 \input{chapters/background.tex}
 \newpage
 
 \chapter{Symmetric Tensor Networks}
-\label{sect:symmetricTensorNetworks}
+\label{chap:symmetricTensorNetworks}
 \input{chapters/symmetry.tex}
 \newpage
 
 % TODO: fix
 \chapter{Anyons I : Introduction}
-\label{sec:anyonsIntro}
+\label{chap:anyonsIntro}
 \input{chapters/anyons_1.tex}
 
 \chapter{Categorical Networks and the Algebraic Theory of Anyons}
-\label{sect:Categories}
+\label{chap:Categories}
 \input{chapters/categories.tex}
 \newpage
 
 \chapter{Anyons II: Spin Chains \& Tensor Networks}
-\label{sect:Anyons}
+\label{chap:Anyons}
 \input{chapters/anyons.tex}
 \newpage
 
-% \input{chapters/extra.tex}
 
 \appendix
 \chapter{Appendix}
 
 \input{chapters/appendix_general.tex}
 
-\section{Proofs for \Cref{sect:symmetricTensorNetworks}}
+\section{Proofs for \Cref{chap:symmetricTensorNetworks}}
 \input{chapters/appendix_symmetry.tex}
 
-\section{Supplementary categorical constructions for \Cref{sect:Categories}}
+\section{Supplementary categorical constructions for \Cref{chap:Categories}}
 \input{chapters/appendix_categories.tex}
 
 \section{Overview of existing implementations}
 \input{chapters/implementations.tex}
-
-%\begin{table}[ht]
-%\centering
-%\begin{tabular}{ll}
-%\toprule
-%Symbol & Meaning \\
-%\midrule
-%$\mathbb{C}$ & Complex numbers \\
-%$\mathbb{F}$ & Base field \\
-%$\mathbb{N}$ & Natural numbers \\
-%$\mathfrak{g}$ & Lie algebra \\
-%$\mathfrak{sl}_2$ & Special linear Lie algebra of degree 2 \\
-%$U_q(\mathfrak{sl}_2)$ & Quantum group associated with $\mathfrak{sl}_2$ \\
-%$\mathcal{C}$ & Category \\
-%$\mathbf{1}$ & Monoidal unit object \\
-%$V^*$ & Dual vector space/object \\
-%$\mathrm{Hom}(V,W)$ & Space of morphisms from $V$ to $W$ \\
-%$\operatorname{Rep}(G)$ & Representation category of group $G$ \\
-%$\mathrm{Hom}_G(V,W)$ & Space of intertwiners between representations of $G$ \\
-%$\Veck$ & Category of $k$-vector spaces \\
-%$\Hom_k(-,-)$ & Linear morphisms between $k$-vector spaces \\
-%\bottomrule
-%\end{tabular}
-%\caption{Notation conventions.}
-%\label{tab:notation}
-%\end{table}
-
 
 \cleardoublepage
 \phantomsection
