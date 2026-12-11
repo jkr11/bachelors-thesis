@@ -242,7 +242,9 @@ important relation here will be \emph{naturality}:
           \omega : \Hilb &\longrightarrow \Veck,\\
           (\mathcal H,\langle\cdot,\cdot\rangle_{\mathcal H})
           &\longmapsto \mathcal H,\\
-          \mathcal B(\mathcal H,\mathcal K) \ni T  &\longmapsto T \in \Hom(\mathcal{H}, \mathcal{K}).
+          \mathcal B(\mathcal H,\mathcal K) \ni T  
+          &\longmapsto 
+          T \in \Hom_\C(\mathcal{H}, \mathcal{K}).
         \end{aligned}
       \]
       that takes each Hilbert space to its underlying vector space, and each
@@ -296,19 +298,19 @@ important relation here will be \emph{naturality}:
 %  \]
 %\end{definition}
 %
-We will now explore how to use category theory to model quantum processes. We
-want this to be able to do a list of things. First, given two systems $A$
-and$B$, we want the combined system to be an object as well. Given processes,
-i.e. operators on each individual system $f : A \to A^\prime$,$g : B \to
-B^\prime $, there should be a combined process. Additionally, structures such as
-entanglement and no-cloning should be readily apparent in this theory.
+Now we can "categorify" some more stucture. If we go back to a category being an
+interface, we now need a way to express a \emph{tensor product} between two
+objects, note that this operation is \emph{closed} for the respective theory we
+are trying to model.
+
+Naturally, if simple categories model computations by simple composition,
+categories with tensors should model \emph{parallel processes}. This is what we
+want for building quantum systems as well. 
 
 \todo{Do we need to give an intro to these properties?} 
 
-Contemplate the tensor product $\otimes_{\mathbb{C}}$ of vector spaces $V$,$W$.
-We can define this using a \emph{universal property}.
 
-We can make this tensor product into one of these interfaces using the following
+We can equip this tensor product onto these interfaces using the following
 definition:
 
 \begin{definition}[Monoidal Category {(cf.
@@ -355,7 +357,8 @@ definition:
 \end{definition}
 
 Note that because we defined $- \otimes - : \CC \times \CC \to \CC$ to be a
-\emph{(bi)functor}, we immedeately gain the follwing relations by functoriality:
+\emph{(bi)functor}, we immediately gain the following relations by
+functoriality:
 \begin{equation}\label{cat:monoidal:bifunctor}
   (f \ot g) \circ (f^\prime \ot g^\prime) = (f \circ f^\prime) \ot (g \circ g^\prime)
 \end{equation}
@@ -439,18 +442,21 @@ $\alpha$ associator on $3$ strands is enough.
       \[
         (f \otimes g)(v \otimes w) = f(v) \otimes g(w) \in \Hom_G(V_1 \ot_k W_1, V_2 \ot_k W_2)
       \]
-    \item Take for example the $\Fib$ anyon theory. We can take products of
-    anyons $a \otimes b$ and we can also identify the vacuum type $I$ over $a
-    \otimes I = a$ and so on. \todo{rephrase!} However we also know that these
-    anyons come in pairs, so they ought to be in a fusion channel. For now we do
-    not have a concept of antiparticles or of fusion channels. We can only give
-    the pairings of the anyons by bracketings of the monoidal tensors.
+    \item Now we want an example for anyon theories. Just like for
+    representations, we assert that anyons come as particles with potentialy
+    different charges, which we identify with objects of the category. We can
+    also take product states of these anyons over the tensor product. The unit
+    object, here denoted $I$ for anyons, plays the role of the \emph{vacuum}
+    charge. This can be trivially added into any state of anyons by the unitor
+    $a \otimes I = a$.
   \end{enumerate}
 \end{example}
 
-\begin{definition}
-  Let $(\CC, \ot_\CC, 1_\CC)$ and $(D,\ot_D, 1_D)$ be monoidal categories. A
-  \emph{\green{monoidal functor}} is a functor $F : \CC \to D$ that additonally preserves the monoidal structure. We equip this with coherence conditions by a unit axiom and a natural transformation
+\begin{definition}\label{cat:def:monoidalFunctor} Let $(\CC, \ot_\CC, 1_\CC)$
+  and $(D,\ot_D, 1_D)$ be monoidal categories. A \emph{\green{monoidal functor}}
+  is a functor $F : \CC \to D$ that additonally preserves the monoidal
+  structure. We equip this with coherence conditions by a unit axiom and a
+  natural transformation
   \begin{equation}
     1_\mcD \to F(1_\mcC) \qquad \mu_{A,B} : F(A) \otimes_\mcD F(B) \to F(A \ot_\mcC B)
   \end{equation}
@@ -459,8 +465,9 @@ $\alpha$ associator on $3$ strands is enough.
 \[\begin{tikzcd}
 	{(F(A) \ot_\mcD F(B)) \ot_\mcD F(C)} && {F(A \ot_\mcC B)\ot_\mcD F(C)} && {F((A\ot_\mcC B)\ot_\mcC C)} \\
 	\\
-	{F(A) \ot_\mcD (F(B) \ot_\mcD F(C))} && \bullet && {F(A \ot_\mcC (B \ot_\mcC C))}
+	{F(A) \ot_\mcD (F(B) \ot_\mcD F(C))} && {F(A) \ot_\mcD F(B \otimes_\mcC C)} && {F(A \ot_\mcC (B \ot_\mcC C))}
 	\arrow["{\mu_{A,B}\otimes_\mcD \id}", from=1-1, to=1-3]
+  \arrow["{\mu_{(A \ot B), C}}", from=1-3, to=1-5]
 	\arrow["{\alpha_{FA,FB,FC}^\mcD}"', from=1-1, to=3-1]
 	\arrow["{\alpha_{A,B,C}^\mcC}", from=1-5, to=3-5]
 	\arrow[from=3-1, to=3-3]
@@ -494,8 +501,11 @@ This immedeately gives us another defintion:
 \begin{example}
   We can give some examples here again.
   \begin{enumerate}
-    \item Let $\mcV$ be the monoidal category $(\Set, \times, \{\ast\})$ equipped with the cartesian product. A $\mcV$ enriched category is thus just an ordinary category as defined in \cref{cat:def:category}.
-    \item Let $\mcV = (\Veck, \ot_k, k)$. A $\mcV$ enriched category replaces the hom-sets with vector spaces
+    \item Let $\mcV$ be the monoidal category $(\Set, \times, \{\ast\})$
+    equipped with the cartesian product. A $\mcV$ enriched category is thus just
+    an ordinary category as defined in \cref{cat:def:category}.
+    \item Let $\mcV = (\Veck, \ot_k, k)$. A $\mcV$ enriched category replaces
+    the hom-sets with vector spaces
     \[
       \Hom_\mcC(A,B) \in \Veck
     \]
@@ -503,44 +513,57 @@ This immedeately gives us another defintion:
     \[
       \Hom(B,C) \ot_k \Hom(A,V) \to \Hom(A,C).
     \]
+    Particularly this enrichment is given for both the categories $\Veck$ itself
+    and $\Rep(G)$ as seen in \cref{back:eq:homSetIsVectorSpace}.
   \end{enumerate}
 \end{example}
 
 
-\begin{definition}[Braided Monoidal Category, (cf. \cite{joyalGeometryTensorCalculus1991})]\label{cat:def:braidedMonoidalCat}
-A \emph{\green{braided monoidal category}} is a monoidal category $(\mcC,
-\otimes, I, \alpha, \lambda, \rho)$ equipped with an additional isomorphism, the
-\emph{\green{braiding}}
-\[
-  \beta_{A,B} : A \otimes B \; \cong \; B \otimes A,
-\]
-on $A$ and $B$ satisfying
-\begin{equation}\label{cat:braiding_naturality}
-  \beta_{A,B\otimes C} = (\id_A \otimes \beta_{A,C}) \circ (\beta_{A,B} \otimes \id_C) \quad\text{ and }\quad \beta_{A \otimes B, C} = (\beta_{A,C} \otimes \id_B) \circ (\id_A \otimes \beta_{B,C}).
-\end{equation} 
+\begin{definition}
+  [Braided Monoidal Category, (cf. \cite{joyalGeometryTensorCalculus1991})]
+\label{cat:def:braidedMonoidalCat} A \emph{\green{braided monoidal category}} is
+a monoidal category $(\mcC, \otimes, I, \alpha, \lambda, \rho)$ equipped with an
+additional isomorphism, the \emph{\green{braiding}}
+  \[
+    \beta_{A,B} : A \otimes B \; \cong \; B \otimes A,
+  \]
+  on $A$ and $B$ satisfying
+  \begin{equation}\label{cat:braiding_naturality}
+    \beta_{A,B\otimes C} 
+    = 
+    (\id_A \otimes \beta_{A,C}) 
+    \circ
+    (\beta_{A,B} \otimes \id_C) 
+    \quad\text{ and }\quad 
+    \beta_{A \otimes B, C} 
+    = 
+    (\beta_{A,C} \otimes \id_B) 
+    \circ
+    (\id_A \otimes \beta_{B,C}).
+  \end{equation} 
 
-As a consequence, the \emph{hexagon} relations commute for all $A,B,C \in
-\mcC$:
+  As a consequence, the \emph{hexagon} relations commute for all $A,B,C \in
+  \mcC$:
 
-\begin{center}
-% https://q.uiver.app/#q=WzAsMTIsWzAsMCwiKEEgXFxvdGltZXMgQikgXFxvdGltZXMgQyJdLFsxLDAsIkEgXFxvdGltZXMoQlxcb3RpbWVzIEMpIl0sWzIsMCwiKEIgXFxvdGltZXMgQylcXG90aW1lcyBBIl0sWzAsMSwiKEJcXG90aW1lcyBBKVxcb3RpbWVzIEMiXSxbMSwxLCJCIFxcb3RpbWVzIChBIFxcb3RpbWVzIEMpIl0sWzIsMSwiQiBcXG90aW1lcyAoQyBcXG90aW1lcyBBKSJdLFszLDAsIkEgXFxvdGltZXMgKEIgXFxvdGltZXMgQykiXSxbNCwwLCIoQSBcXG90aW1lcyBCKSBcXG90aW1lcyBDIl0sWzUsMCwiQ1xcb3RpbWVzKEFcXG90aW1lcyBCKSJdLFszLDEsIkEgXFxvdGltZXMoQyBcXG90aW1lcyBCKSJdLFs0LDEsIihBIFxcb3RpbWVzIEMpXFxvdGltZXMgQiJdLFs1LDEsIihDIFxcb3RpbWVzIEEpIFxcb3RpbWVzIEIiXSxbMCwxLCJcXGFscGhhIl0sWzEsMiwiXFxiZXRhX3tBLEJcXG90aW1lcyBDfSJdLFszLDQsIlxcYWxwaGEiXSxbNCw1LCJcXGlkX0IgXFxvdGltZXNcXGJldGFfe0EsQ30iXSxbMCwzLCJcXGJldGFfe0EsQn1cXG90aW1lcyBcXGlkX0MiLDJdLFsyLDUsIlxcYWxwaGEiXSxbNiw3LCJcXGFscGhhXnstMX0iXSxbNiw5LCJcXGJldGEiLDJdLFs5LDEwLCJcXGFscGhhXnstMX0iLDJdLFs3LDgsIlxcYmV0YSJdLFs4LDExLCJcXGFscGhhXnstMX0iXSxbMTAsMTEsIlxcYmV0YSIsMl1d
-\begin{tikzcd}[column sep=scriptsize]
-	{(A \otimes B) \otimes C} & {A \otimes(B\otimes C)} & {(B \otimes C)\otimes A} & {A \otimes (B \otimes C)} & {(A \otimes B) \otimes C} & {C\otimes(A\otimes B)} \\
-	{(B\otimes A)\otimes C} & {B \otimes (A \otimes C)} & {B \otimes (C \otimes A)} & {A \otimes(C \otimes B)} & {(A \otimes C)\otimes B} & {(C \otimes A) \otimes B}
-	\arrow["\alpha", from=1-1, to=1-2]
-	\arrow["{\beta_{A,B}\otimes \id_C}"', from=1-1, to=2-1]
-	\arrow["{\beta_{A,B\otimes C}}", from=1-2, to=1-3]
-	\arrow["\alpha", from=1-3, to=2-3]
-	\arrow["{\alpha^{-1}}", from=1-4, to=1-5]
-	\arrow["\beta"', from=1-4, to=2-4]
-	\arrow["\beta", from=1-5, to=1-6]
-	\arrow["{\alpha^{-1}}", from=1-6, to=2-6]
-	\arrow["\alpha", from=2-1, to=2-2]
-	\arrow["{\id_B \otimes\beta_{A,C}}", from=2-2, to=2-3]
-	\arrow["{\alpha^{-1}}"', from=2-4, to=2-5]
-	\arrow["\beta"', from=2-5, to=2-6]
-\end{tikzcd}
-\end{center}
+  \begin{center}
+  % https://q.uiver.app/#q=WzAsMTIsWzAsMCwiKEEgXFxvdGltZXMgQikgXFxvdGltZXMgQyJdLFsxLDAsIkEgXFxvdGltZXMoQlxcb3RpbWVzIEMpIl0sWzIsMCwiKEIgXFxvdGltZXMgQylcXG90aW1lcyBBIl0sWzAsMSwiKEJcXG90aW1lcyBBKVxcb3RpbWVzIEMiXSxbMSwxLCJCIFxcb3RpbWVzIChBIFxcb3RpbWVzIEMpIl0sWzIsMSwiQiBcXG90aW1lcyAoQyBcXG90aW1lcyBBKSJdLFszLDAsIkEgXFxvdGltZXMgKEIgXFxvdGltZXMgQykiXSxbNCwwLCIoQSBcXG90aW1lcyBCKSBcXG90aW1lcyBDIl0sWzUsMCwiQ1xcb3RpbWVzKEFcXG90aW1lcyBCKSJdLFszLDEsIkEgXFxvdGltZXMoQyBcXG90aW1lcyBCKSJdLFs0LDEsIihBIFxcb3RpbWVzIEMpXFxvdGltZXMgQiJdLFs1LDEsIihDIFxcb3RpbWVzIEEpIFxcb3RpbWVzIEIiXSxbMCwxLCJcXGFscGhhIl0sWzEsMiwiXFxiZXRhX3tBLEJcXG90aW1lcyBDfSJdLFszLDQsIlxcYWxwaGEiXSxbNCw1LCJcXGlkX0IgXFxvdGltZXNcXGJldGFfe0EsQ30iXSxbMCwzLCJcXGJldGFfe0EsQn1cXG90aW1lcyBcXGlkX0MiLDJdLFsyLDUsIlxcYWxwaGEiXSxbNiw3LCJcXGFscGhhXnstMX0iXSxbNiw5LCJcXGJldGEiLDJdLFs5LDEwLCJcXGFscGhhXnstMX0iLDJdLFs3LDgsIlxcYmV0YSJdLFs4LDExLCJcXGFscGhhXnstMX0iXSxbMTAsMTEsIlxcYmV0YSIsMl1d
+  \begin{tikzcd}[column sep=scriptsize]
+  	{(A \otimes B) \otimes C} & {A \otimes(B\otimes C)} & {(B \otimes C)\otimes A} & {A \otimes (B \otimes C)} & {(A \otimes B) \otimes C} & {C\otimes(A\otimes B)} \\
+  	{(B\otimes A)\otimes C} & {B \otimes (A \otimes C)} & {B \otimes (C \otimes A)} & {A \otimes(C \otimes B)} & {(A \otimes C)\otimes B} & {(C \otimes A) \otimes B}
+  	\arrow["\alpha", from=1-1, to=1-2]
+  	\arrow["{\beta_{A,B}\otimes \id_C}"', from=1-1, to=2-1]
+  	\arrow["{\beta_{A,B\otimes C}}", from=1-2, to=1-3]
+  	\arrow["\alpha", from=1-3, to=2-3]
+  	\arrow["{\alpha^{-1}}", from=1-4, to=1-5]
+  	\arrow["\beta"', from=1-4, to=2-4]
+  	\arrow["\beta", from=1-5, to=1-6]
+  	\arrow["{\alpha^{-1}}", from=1-6, to=2-6]
+  	\arrow["\alpha", from=2-1, to=2-2]
+  	\arrow["{\id_B \otimes\beta_{A,C}}", from=2-2, to=2-3]
+  	\arrow["{\alpha^{-1}}"', from=2-4, to=2-5]
+  	\arrow["\beta"', from=2-5, to=2-6]
+  \end{tikzcd}
+  \end{center}
 \end{definition}
 
 \begin{definition}\label{cat:def:symmetric}
@@ -611,6 +634,14 @@ A braided monoidal category is \emph{\green{symmetric}} if $\beta_{B,A} \circ
   \end{scope}
 \end{tikzpicture}
   \]
+  As a consequence, note that the definition of our ambient space has now
+  changed. Before we had isotopy in $\R^2$, now we are looking at lines that are
+  embedded into $\R^3$. However the picture we have given above is a projection
+  of the two lines to the plane $\R^2$ where the cut in the line denotes wether
+  or not the line is above or below the strand.
+
+  Further note that the figure on the RHS is an instance of the second
+  \emph{Reidemeister move}.
 \end{graphicalCalculus}
 
 \begin{example}
@@ -621,10 +652,11 @@ A braided monoidal category is \emph{\green{symmetric}} if $\beta_{B,A} \circ
     j_c}$. However on the uncoupled basis $\ket{j_a, m_a} \otimes \ket{j_b, m_b}
     = \ket{j_b, m_b} \otimes \ket{j_a, m_a}$ there is not swap. The factor is
     only introduced once we define coupled bases in a \emph{fusion category}
-    (cf. \ref{}).
-    \item For anyons, these correspond to the phase picked up when exchaning the
-    anyons. For abelian anyons, these braidings are symmetric indeed, however
-    for nonabelians these create non-symmetric categories.
+    (cf. \ref{}). This also holds for any group $G$. We get that $\Rep(G)$ is
+    trivially braided with no action, it is a symmetric instance.
+    \item For anyons, these correspond to the phase picked up when exchanging
+    the anyons. For abelian anyons, these braidings are symmetric indeed,
+    however for non-abelian theories these create non-symmetric categories.
   \end{enumerate}
 \end{example}
 
@@ -642,7 +674,7 @@ the categorification of the \emph{creation} and \emph{annihilation} maps from
   \[
     \ev_A : A^\ast \otimes A \to 1 \quad \text{ and } \quad \coev_A : 1 \to A \otimes A^\ast
   \]
-  subject to the diagrammatic constraints
+  subject to the diagrammatic constraints\todo{omit associators or not?}
 % MODIFIED
 % https://q.uiver.app/#q=WzAsMTIsWzAsMCwiQSJdLFsyLDAsIjFcXG90IEEiXSxbNCwwLCIoQSBcXG90IEFeXFxhc3QpIFxcb3QgQSJdLFs2LDAsIkFcXG90KEFeXFxhc3QgXFxvdCBBKSJdLFs4LDAsIkEgXFxvdCAxICJdLFsxMCwwLCJBIl0sWzAsMiwiQV5cXGFzdCJdLFsyLDIsIiBBXlxcYXN0IFxcb3QgMSJdLFs0LDIsIkFeXFxhc3QgXFxvdCAoQSBcXG90IEFeXFxhc3QpIl0sWzYsMiwiKEFeXFxhc3QgXFxvdCBBKSBcXG90IEFeXFxhc3QiXSxbOCwyLCIxIFxcb3QgQV5cXGFzdCJdLFsxMCwyLCJBXlxcYXN0Il0sWzQsNSwiXFxyaG9fQSJdLFszLDQsIlxcaWRfQSBcXG90IFxcZXZfQSJdLFsyLDMsIlxcYWxwaGFfe0EsQV5cXGFzdCxBfSJdLFsxLDIsIlxcY29ldl9BIFxcb3QgXFxpZF9BIl0sWzAsMSwiXFxsYW1iZGFfQSJdLFs3LDgsIlxcaWRfe0FeXFxhc3R9IFxcb3QgXFxjb2V2X3tBfSJdLFs4LDksIlxcYWxwaGFfe0FeXFxhc3QsQSxBXlxcYXN0fSJdLFs5LDEwLCJcXGV2X0EgXFxvdCBcXGlkX3tBXlxcYXN0fSJdLFsxMCwxMSwiXFxsYW1iZGFfe0FeXFxhc3R9Il0sWzYsNywiXFxyaG9fe0FeXFxhc3R9Il1d
 \begin{equation}\label{cat:eq:snakeEq}
@@ -939,7 +971,8 @@ would need to double check this.
   this works. Maybe we need to introduce monomorphism? Need to review this
   definition for general categories.} map, the object is either the $0$ morphism
   or an isomorphism to $S$ \todo{Is this just the first part of schurs lemma?}.
-  If we group these simples by isomorphism, we can restate \eqref{cat:eq:semisimple_decomp_1} equivalently as
+  If we group these simples by isomorphism, we can restate
+  \eqref{cat:eq:semisimple_decomp_1} equivalently as
   $$
     S \cong \bop_i S_i^{\oplus n_i}
   $$
@@ -1495,7 +1528,10 @@ physics literaturs such as in \cite{kitaevAnyonsExactlySolved2006} or
   \label{cat:pentagon}
   \end{gathered}
   \end{equation}
-  The unit objects are given by 
+  In algebraic form, we can phrase \eqref{cat:pentagon} after \cite[~Eq. 1.14]{vercleyenLowRankMultiplicityFreeFusion2024a}
+  \begin{equation}\label{cat:eq:pentagoncomp}
+    \sum_{\zeta} [F^{fcd}_e]^{(g\beta\gamma)}_{(l\zeta\epsilon)} [F^{abl}_e]^{(fa\zeta)}_{(k\theta\eta)} = \sum_{h,\iota,\kappa,\gamma} [F^{abc}_g]
+  \end{equation}  
 \end{definition}
 
 So far we have arrived at the structure of a fusion category. While we do not
@@ -1556,13 +1592,13 @@ interest to our tensor formalisms and we will not go into depth on this.
   In a braided fusion category $\CC$ with $A,B \in \CC$ define the
   \emph{\green{S-matrix}}
   \[
-    S_{AB} \coloneqq \tr(\beta_{B,A} \circ \beta{A,B}).
+    S_{AB} \coloneqq \tr(\beta_{B,A} \circ \beta_{A,B}).
   \]
   If $S$ is invertible, we call the category \emph{\green{modular}}.
 \end{definition}
 
-This roughly amounts to stating that apart from the vacuum/identity/unit object,
-no other anyon braids trivially with all other anyons.
+This roughly amounts to stating that, apart from the vacuum/identity/unit
+object, no other anyon type braids trivially with all other anyons.
 
 \begin{example}[$\Fib$ as a category, cf. \cite{bondersonNonAbelianAnyonsInterferometry2007}]
   The category $\Fib$ has two basic types: The vacuum $I$ and the charge $\tau$. $\tau$ is its own antiparticle, so we do not need to consider more duals. Furthermore, we have the fusion rule
@@ -1587,23 +1623,37 @@ no other anyon braids trivially with all other anyons.
   and all $R$-symbols involving $I$ are trivial.
 \end{example}
 
-\begin{example}[$\Rep(\SU{2})$]
-  The simple objects of $\Rep(\SU{2})$ are the irreducible $V_j$ for $j \in \{0, \tfrac{1}{2}, 1, \tfrac{3}{2}, \ldots \}$, with $\dim(V_j) = 2j + 1$. The unit object $V_0 \cong \C$. Here again, every $V_j$ is self-dual.
+\begin{example}[$\Rep(\SU{2})$, cf. \cite{???}]
+  The simple objects of $\Rep(\SU{2})$ are the irreducible $V_j$ for $j \in \{0,
+  \tfrac{1}{2}, 1, \tfrac{3}{2}, \ldots \}$, with $\dim(V_j) = 2j + 1$. The unit
+  object $V_0 \cong \C$. Here again, every $V_j$ is self-dual.
+
+  Now for the $R$-symbols. We already know the action of a swap on the
+  CG-tensors by \eqref{sym:eq:CGSwap}. So we can write the $R$-symbol as
+  \todo{dodgy notation still.}
+  \[
+    R^{j_a j_b}_{j_c} = (-1)^{j_a + j_b - j_c}
+  \]
+\end{example}
+
+\begin{example}[$\Rep(U_q(\liesl{2}))$]
+
 \end{example}
 
 \section{Decompositions for Categorical Networks}\label{cat:sub:decomp}
 
 This chapter generalizes the decomposition in
-\cite[Equation~27]{singhTensorNetworkStates2012a} to both Fusion Categories and the
-Representation categories of compact groups. Note that in
+\cite[Equation~27]{singhTensorNetworkStates2012a} to both Fusion Categories and
+the Representation categories of compact groups. Note that in
 \cite{devosTensorKitjlJuliaPackage2025}, such a generalization is given for
-representations of finite groups, which does not include $SU(2)$. However I do not yet
-know if we should do so, since I not yet sure how to argue the F moves here. If we instead
-take the deformation $U_q(sl_2)$ we get finiteness (and fusion cats?), unfortunately
-$U_q(sl_2)$ is not a group
+representations of finite groups, which does not include $SU(2)$. However I do
+not yet know if we should do so, since I not yet sure how to argue the F moves
+here. If we instead take the deformation $U_q(sl_2)$ we get finiteness (and
+fusion cats?), unfortunately $U_q(sl_2)$ is not a group
 
 \begin{definition}
-  Recall that in a semisimple category $\CC$ we can express every object $S$ as a finite direct sum over isomorphism classes
+  Recall that in a semisimple category $\CC$ we can express every object $S$ as
+  a finite direct sum over isomorphism classes
   \[
     S \cong \bop_i S_i^{\op n_i}
   \]
@@ -1633,7 +1683,8 @@ isomorphism
 \end{lemma}
 
 \begin{proof}
-Let $m=\dim_k D$ and $n=\dim_k E$. Proof by isomorphism chains: \todo{Redo this over a universal property, this is not natural.}
+Let $m=\dim_k D$ and $n=\dim_k E$. Proof by isomorphism chains: \todo{Redo this
+over a universal property, this is not natural.}
 $$
   \begin{aligned}
     \Hom_C(D\otimes R,E\otimes S)
@@ -1649,12 +1700,24 @@ $$
 $$
 (The last as s)
 \end{proof}
+%
+%\begin{definition}[Module Category (cf. {\cite[~Def.???]{etingofTensorCategories2015}})]\label{cat:def:moduleCat}
+%  Let $(\CC, \ot, I, \alpha, \lambda, \rho)$ be a monoidal category.
+%  \begin{center}
+%  \begin{minipage}
+%    A \emph{\green{left $\CC$-module category}} is a category $\mathcal{M}$ together with a functor $\mathbin{\triangleright} : \CC \times \MM \to \MM$ and natural isoms ..
+%
+%    such that the \emph{pentagon} and \emph{triangle} diagrams all commute.
+%  \end{minipage}
+%  \end{center}
+%\end{definition}
 
 \begin{theorem}[Decomposition of Semisimple Categories]
   \label{DecompositionOfSemisimpleCategories}
   Let $C$ be a semisimple, monoidal, $k$-linear category whose tensor product is
-  $k$-linear in each variable, with simple objects $\{R_a\}_{a\in L}$ and let $V_i, W_i$
-  be a collection of (not necessarily simple) objects in $C$. Every morphism
+  $k$-linear in each variable, with simple objects $\{R_a\}_{a\in L}$ and let
+  $V_i, W_i$ be a collection of (not necessarily simple) objects in $C$. Every
+  morphism
   \[
     T \in \Hom_C\left(\bigot_{i = 1}^n V_i, \bigot_{i = 1}^m W_{i}\right)
   \]
@@ -1663,7 +1726,8 @@ $$
     T \cong \bop_{\hat a,\hat b}
     \Hom_{k}(D_{\hat a}, E_{\hat b}) \ot_k \Hom_C(R_{\hat a},R_{\hat b}),
   \]
-  where $\hat a = (a_1, \ldots , a_n )$ and $P$ is a $k$-vector space of dimension ???
+  where $\hat a = (a_1, \ldots , a_n )$ and $P$ is a $k$-vector space of
+  dimension ???
 \end{theorem}
 
 \begin{proof}
