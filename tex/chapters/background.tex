@@ -5,176 +5,12 @@
 \newacronym{mera}{MERA}{multiscale entanglement renormalization ansatz}
 \newacronym{tn}{TN}{tensor network}
 \newacronym{svd}{SVD}{singular value decomposition}
-%
-%While we introduce this concept classically and endow it with symmetry as a
-%start, we will start concerning ourselves with a categorical embedding of tensor
-%networks in what is commonly reffereed to as a \emph{fusion-category} (Lit ???).
-%
-%\begin{literature}[\bf Symmetric Tensor Network]
-%  Originally, the idea to exploit symmetries of the hamiltonian for a speedup
-%  was proposed to be used in dmrg by \cite{mccullochNonAbelianDensityMatrix2002}
-%  (What is \cite{sierraDensityMatrixRenormalization1998a}? This sounds like it
-%  as well.). More general theory for \emph{globally invariant tensor networks},
-%  i.e. networks that are built of tensors that are globally invariant is given
-%  by \textcite{singhTensorNetworkDecompositions2010a} preceeding more detailed
-%  accounts on abelian symmetries \cite{singhTensorNetworkStates2011} and
-%  nonabelian ($\SU{2}$) symmetries in \cite{singhTensorNetworkStates2012a}. A
-%  similar approach to (non)abelian symmetries is given by
-%  \textcite{weichselbaumNonabelianSymmetriesTensor2012,
-%  weichselbaumXsymbolsNonAbelianSymmetries2020}. These rely on the general idea,
-%  that under representations of some compact group $G$, there are on site
-%  symmetries on each tensor, i.e. $[A, U_g^{\otimes k}] = 0$ there is a
-%  generalized \emph{wigner-eckart-theorem} for tensors with $n$ legs of the form
-%  \[
-%    T \in \bigoplus_a D_a \otimes V_a
-%  \]
-%  where $D_a$ is a matrix and $V_a$ is a \emph{fusion-tree}, i.e. a
-%  clebsch-gordan tensor. Reviews and specific algorithms in the SU(2) case are
-%  given by \cite{schmollBenchmarkingGlobal$SU2$2020,
-%  schmollTensorNetworkSimulations2020, schmollProgrammingGuideTensor2020}.
-%  \cite[§~8]{schmollProgrammingGuideTensor2020} proposes that this method is
-%  appropriate for Anyonic simulation as well (although this is done earlier by
-%  singh \& pfeiffer.). Symmetries as categorified networks, as we will present
-%  in \cref{chap:?}, are explained in \cite{dissertation} and
-%  \cite{devosTensorKitjlJuliaPackage2025} and in this work in
-%  \cref{sect:Anyons}.
-%
-%  For a list of software implementing symmetries see \cref{app}.
-%\end{literature}
-%
-%
-%\begin{literature}[\bf{Anyons}]\label{Lit:Anyons} \emph{Anyons} as
-%  quasiparticles with exotic exchange statistics were originally propsed by
-%  \cite{wilczek1990} \cite{leinaasTheoryIdenticalParticles1977a}. Anyons are
-%  usually described as \emph{defects} in a (topologically orderd?) medium of
-%  dimension two (technically codimension after
-%  \cite{satiAnyonicTopologicalOrder2023}). The exchange statistics of $N$
-%  particles on this medium $M$ is goverend by the \emph{configuration space}
-%  \[
-%    \mathrm{Conf}_N(M) = \{(x_1,\ldots,x_N) \in M^N : x_i \neq x_j \} \setminus S_N.
-%  \]
-%  The statistics of the particle exchange is given by the representation of
-%  $\pi_1(\mathrm{Conf}_N(M))$ (the fundamental (homology?) group). If $M =
-%  \R^2$, this corresponds to the \emph{braid group} on $N$ strands $B_N$. If the
-%  dimension of $M \geq 3$ this corresponds to the symmetric group $S_N$. If
-%  these representations are unitary and the (ground state?) is degenerate, this
-%  allows for \emph{topological quantum computation} (cf. \Cref{lit:tqc}).
-%\end{literature}
-%
-%
-%
-%\begin{literature}[Anyonic Spin Chains and Tensor Networks]
-%  (Check if this is the first). A first appearance of \emph{Anyonic Tensor
-%  Networks} in terms of spin chains is given by
-%  \textcite{feiguinInteractingAnyonsTopological2007} as the \emph{golden chain},
-%  which realizes a interacting $2$-local hamiltonian on a $n$ $\Fib$-anyon
-%  lattice. This is reviewed in \cite{trebstShortIntroductionFibonacci2008a} with
-%  generalizations to $3$-local and longer range hamiltonians. A general account
-%  outside of the $\Fib$-model can be found in \cite{gilsAnyonicQuantumSpin2013}
-%  and \cite{buicanAnyonicChainsTopological2017} (Check these again.). We can
-%  consider these approaches as a sort of manualization of the tensor network
-%  approach. Anyonic tensor networks are first introduced by
-%  \cite{pfeiferSimulationAnyonsTensor2010} and
-%  \cite{pfeiferSimulationAnyonsUsing2012}, developed out of the symmetry methods
-%  from \cref{sect:symmetricTensorNetworks} and both the \emph{isotopy} rules and
-%  anyonic operators defined in
-%  \cite{bondersonInterferometryNonAbelianAnyons2008}. Furthermore, stuctures
-%  such as an anyonic MERA are introduced. 
-%
-%  We also need to discuss the topic of \emph{anyonic entanglement entropy}, as
-%  given in
-%  \cite{pfeiferMeasuresEntanglementNonAbelian2014,bondersonAnyonicEntanglementTopological2017,pfeiferSimulationAnyonsUsing2012}.
-%\end{literature}
-%
-%\begin{literature}[Simulation of Anyons and String Nets]
-%  This should probably go in the previous section. \cite{liuMethodsSimulatingStringNet2022} \cite{kirchnerNumericalSimulationNonabelian2023}
-%\end{literature}
-%
-%\begin{literature}[Anyons as Categories]\label{lit:anyonCat} The correspondence
-%  between the \emph{physical} treatment of anyons and the \emph{categorical
-%  treatment} of anyons as a \emph{braided fusion category} (modular functor?)
-%  was originally descibed by \textcite[§~E, §~8]{kitaevAnyonsExactlySolved2006}
-%  based on previous work in quantum field theory already making use of modular
-%  categories and their diagrammatic calculus such as
-%  \cite{reshetikhinInvariants3manifoldsLink1991}. Further treatments are found
-%  in \cite{wang} and \cite{simon-nayak-das-sarma}. A modern treatment of the
-%  realization through the Configuration space of $n$-anyons if given by
-%  \cite{90eb98357acd4634abd18d906cc3811d} and in terms of modular functors by
-%  \cite{burtonShortGuideAnyons2016}.
-%\end{literature}
-%
-%\begin{literature}[\bf Topological Quantum Computation]\label{lit:tqc} Fault
-%  tolerant \emph{Topological Quantum Computation (TQC)} using anabelian anyons
-%  was originally proposed by
-%  \textcite[§~7]{kitaevFaulttolerantQuantumComputation2003} (Originally
-%  published in 1997). Also \cite{freedmanNPQuantumField1998} and .... ??? has
-%  shown that there are nonabelian anyon models that are universal
-%  \cite{dawsonSolovayKitaevAlgorithm2005a}
-%  \cite{mochonAnyonsNonsolvableFinite2003}
-%  \cite{mochonAnyonComputersSmaller2004a}. 
-%
-%  \cite{myersTopologicalQuantumGates2024a} gives nicer literature.
-%  \cite{simonTopologicalQuantum2023} is a great textbook account from one of the
-%  original authors on quantum compiling and computing.
-%  \cite{nayakNonAbelianAnyonsTopological2008b} is also one of the original
-%  accounts. This does not need to be any longer. Maybe mention categorical
-%  computation in general? but idk what htis is yet
-%  \cite{kongCategoricalComputation2023}.
-%\end{literature}
-%
-%\begin{literature}[\bf Quantum Compiling]
-%  Some (Many?) anyon theories are universal for quantum computation. The
-%  \emph{Solovay-Kitaev theorem}
-%  \cite{kitaevQuantumComputationsAlgorithms1997}\cite{dawsonSolovayKitaevAlgorithm2005a}
-%  yields an efficient algorithm for approximating any quantum gate using only
-%  basic gates from a universal set. Here we can consider 1.) The representation
-%  of braid circuits as a tensor nework operation and 2). A natural embedding of
-%  injection weaves as proposed by
-%  \textcite{simonTopologicalQuantumComputing2006a} where $2$ anyons are braided
-%  in their composite fusion channel by realizing this operation as a tensor
-%  reshape.
-%\end{literature}
-%
-%\begin{literature}[Categorified Quantum Mechanics]
-%  There are multiple approach to a diagramatic and categorified approach to
-%  quantum mechanics. Generally one wants both spaces and maps represented by a
-%  framework that allows for parallel and entangled operations, i.e. has a tensor
-%  product structure. \cite{selingerSurveyGraphicalLanguages2011} gives a review
-%  of this \cite{vercleyenMathematicalStructureTensor2018} does for tensor
-%  networks specifically.
-%
-%  TODO: find the XZ-calculus literature by Kissinger? Specific examples such as
-%  \emph{XZ}-calculus in the context of TQC is handled by
-%  \cite{ahmadiZXcalculusLanguageTopological2023}.
-%
-%  TODO: How to mention that this results in or from $\Hilbfd$? Does it? The work
-%  from selinger et.al does not yet include anyons. For this, one needs
-%  \Cref{lit:anyonCat}.
-%
-%  Also, take \cite[§~1]{satiEntanglementSectionsPushout2026} for a description
-%  of categorified mechanics. This stats that structure for \emph{entangled}
-%  processes is given by the monoidal category of complex vector spaces.
-%  
-%  % https://q.uiver.app/#q=WzAsNixbMSwwLCIoXFxNb2R7XFxDfSwgXFxvdGltZXMsIFxcQykiXSxbMSwyLCJcXE1vZHtcXEN9Il0sWzAsMCwiXFxzdGFja3JlbHtcXHRleHR7ZW50YW5nbGVkIHByb2Nlc3Nlc319e1xcdGV4dHtuby1jbG9uaW5nfX0iXSxbMCwyLCJcXHN0YWNrcmVse1xcdGV4dHtxdWFudHVtIHByb2Nlc3Nlc319e1xcdGV4dHtzdXBlcnBvc2l0aW9ucyBieX0gXFxvcGx1c30iXSxbMywwLCIoXFxIaWxiLFxcb3RpbWVzLD8pIl0sWzMsMiwiXFxIaWxiIl0sWzEsNSwiXFxkYWdnZXJcXHRleHR7LXN0cnVjdHVyZX0iXSxbMCw0LCJcXGRhZ2dlclxcdGV4dHstc3RydWN0dXJlfSJdLFsxLDBdLFs1LDRdXQ==
-%  \begin{tikzcd}
-%	  {\stackrel{\text{parallel quantum processes}}{\text{entanglement, no-cloning}}} & {(\Mod{\C}, \otimes, \C)} && {(\Hilb,\otimes,?)} \\
-%	  \\
-%	  {\stackrel{\text{quantum processes}}{\text{superpositions by} \oplus}} & {\Mod{\C}} && \Hilb
-%	  \arrow["{\dagger\text{-structure}}", from=1-2, to=1-4]
-%	  \arrow[from=3-2, to=1-2]
-%	  \arrow["{\dagger\text{-structure}}", from=3-2, to=3-4]
-%	  \arrow[from=3-4, to=1-4]
-%  \end{tikzcd}
-%
-%  The categorical language specifically yield interpretations of theorems such
-%  as no-cloning and no deleting \cite{abramskyNoCloningCategoricalQuantum2012}.
-%
-%  Additionally, many of the concepts of topological order are governed by
-%  category theory \cite{kongInvitationTopologicalOrders2022b}, as well as the
-%  topic of higher symmetries (should this be its own Lit sect if relevant? It is
-%  for MPO symmetries \cite{delcampHigherCategoricalSymmetries2024}
-%  \cite{kongAlgebraicHigherSymmetry2020}).
-%\end{literature}
+
+This chapter gives a background on what a tensor is and how it is usually used
+in the literature (as an array of numbers or as a linear map between vector
+spaces) and we distinctly emphasize the second view. We also reintroduce tensor
+networks and their applications in the context of linear maps instead of the
+traditional methods using arrays of numbers.
 
 \section{On Tensors}
 
@@ -208,14 +44,52 @@ II]{taylorIntroductionGraphicalTensor2024}) such as
     A_{i_1\cdots i_r k_1\cdots k_m} B_{k_1\cdots k_m j_1\cdots j_s}\;. 
   \end{gathered} 
 \end{equation}
+Later, in \Cref{chap:symmetricTensorNetworks,chap:Categories}, we will be
+dealing with vector spaces that carry extra structure (such as group actions or
+a grading) so they do not have a canonical basis, or we are dealing with tensors
+where the spaces are given by the objects of a category that have no elements at
+all. So we will re-identify tensors as linear maps independent of basis-choices
+and indexings.
 
+For now we consider finite dimensional vector spaces over the field $k$\todo{do
+we ?}, we denote a membership of a vector space in these by denoting $V \in
+\Veck$\footnote{We write $\Veck$ for the category of finite-dimensional vector
+spaces over the field $k$, but we do not introduce this until later on in
+\Cref{chap:Categories}}. We denote the set of \emph{linear maps} between $V,W
+\in \Veck$ by
+\begin{equation}\label{back:def:linearHomSpace}
+  \Hom(V,W) = \{f : V \to W \mid f \text{ is linear}\}.
+\end{equation}
+This so-called hom-set is naturally a vector space under pointwise
+scalar-multiplication and pointwise addition, i.e. for $a \in k$ and $f,g \in
+\Hom(V,W)$, the operations are defined by
+\begin{equation}\label{back:eq:homSetIsVectorSpace}
+  (f+g)(v) = f(v) + g(v),
+  \qquad
+  (af)(v) = a f(v),
+  \qquad v \in V.
+\end{equation}
+We call an element of $V$, $\ket{v} \in V$, a \emph{vector}. An element
+$\bra{f}$ of its dual space $V^* = \Hom(V,k)$ is a linear functional. We can
+also identify a vector as a linear map 
+\begin{equation}
+  \begin{aligned}
+    \ket{v} : \C &\longrightarrow V \\
+    \lambda &\longmapsto \lambda \ket{v}.
+  \end{aligned}
+\end{equation} 
+since each linear map is defined by its origin $\lambda = 1 \in \C$. Since now
+it holds that $\ket{f} \in \Hom(\C,V)$ and $\bra{v} \in \Hom(V,\C)$, we can
+define a natural pairing between the two as
+\begin{equation}
+  \begin{tikzcd}
+	  k & V & k.
+	  \arrow["{\ket{v}}", from=1-1, to=1-2]
+	  \arrow["{\braket{f}{v} \coloneq f(v)}"', curve={height=12pt}, from=1-1, to=1-3]
+	  \arrow["{\bra{f}}", from=1-2, to=1-3]
+  \end{tikzcd}
+\end{equation}
 
-Later, in \Cref{sect:symmetricTensorNetworks,sect:Categories}, we will be
-dealing with vector spaces that are not necessarily representable by such a
-basis, and even tensors where the spaces are given by \emph{objects} in a
-\emph{category} that are not isomorphic to $\C^n$, and therefore have no
-elements to index. Whence we describe tensors as linear maps independent of
-their chosen basis and indexing-schemes as a first step.
 
 A \emph{tensor} is an element of a tensor product of finite-dimensional vector
 spaces (cf. \cite[~Def. 1]{devosTensorKitjlJuliaPackage2025}),
@@ -227,34 +101,29 @@ of the vector space is $\dim(\bigot_j V_j) = \prod_{j \in J} \dim(V_j)$. If we
 have a basis on each space, call that basis ${v_i}_{i \in \dim(V)}$, then we can
 build a product space basis by tensoring each of the basis elements trivially.
 
-For now we consider finite dimensional vector spaces over the field $k$\todo{do
-we ?}, we denote a membership of a vector space in these by denoting $V \in
-\Veck$. We denote the set of \emph{linear maps} between $V,W \in \Veck$ by
-$\Hom(V,W)$. This so-called hom-set can be naturally made into a vector space by
-pointwise scalar-multiplication in $k$ and pointwise addition of
-\todo{evaluated?} maps.
 
 
-The \emph{dual space} of a vector space $V$ is $V^* = \operatorname{Hom}(V,\C)$,
-the space of linear functionals $f \colon V \to \C$, $x \mapsto f(x)$. In Dirac
-notation we write $\ket{v} \in V$ for vectors (kets) and $\bra{f} \in V^*$ for
-linear functionals (bras), additionally so that $\braket{f}{v} = f(v)$.
+
 
 Since all spaces are finite-dimensional, we have the canonical isomorphisms
 \[
-  V^{**} \cong V, \qquad
-  (V \otimes W)^* \cong W^* \otimes V^*, \qquad
-  W \otimes V^* \cong \operatorname{Hom}(V,W),
+  V^{**} \cong V, 
+  \qquad
+  (V \ot W)^* \cong W^* \ot V^*, 
+  \qquad
+  W \ot V^* \cong \operatorname{Hom}(V,W),
 \]
 where the last relation is given by the mapping
-\begin{align*}\label{back:eq:basicHomAdjunction}
-  W \ot V^\ast &\longrightarrow \Hom(V,W) \\
-  \ket{w} \otimes \bra{f} 
-  \;&\longmapsto\; 
-  \bigl(v \mapsto \braket f v\, \cdot \, \ket w\bigr).
-\end{align*}
-
-This is also apparent when choosing a linear basis $V \cong k^n, W \cong k^m$ by which we obtain 
+\begin{equation}\label{back:eq:basicHomAdjunction}
+  \begin{aligned}
+    W \ot V^* &\longrightarrow \Hom(V,W) \\
+    \ket{w} \ot \bra{f} 
+    \;&\longmapsto\; 
+    \bigl(v \mapsto \braket f v\, \cdot \, \ket w\bigr).
+  \end{aligned}
+\end{equation}
+This is also apparent when choosing a linear basis $V \cong k^n, W \cong k^m$ by
+which we obtain 
 \[
   \Mat{n}{m}{k} \cong \Hom(V,W) \cong W \ot V^\ast \cong k^n \ot k^m \cong k^{n \times m}
 \]
@@ -274,26 +143,21 @@ Note that this does not depend on the tensor product structure, we could also
 have defined $X = V_1 \otimes \cdots \ot V_n$ as its own vector space.
 
 \begin{example}
-  
-Let $t \in V_1 \otimes V_2 \otimes W_2^* \otimes W_1^*$. Choosing the split
-after $V_2$, $t$ is an operator $W_1 \otimes W_2 \to V_1 \otimes V_2$, which in
-Dirac notation reads
-\[
-  t = \sum_{i_1,i_2,j_1,j_2} T^{i_1 i_2}_{j_1 j_2}\,
-      \ket{v^1_{i_1}}\ket{v^2_{i_2}}\bra{w^2_{j_2}}\bra{w^1_{j_1}},
-\]
-where $\{\ket{v^a_i}\}$ is a basis of $V_a$ and $\{\bra{w^b_j}\}$ is a basis of
-$W_b^*$ (the dual basis of a basis of $W_b$).
-\end{example}
-
-\begin{example}
-  Note that while we gave a definition of a vector as $\ket{v} \in V$, we can
-  alternatively define a vector as a linear map
+  Let $t \in V_1 \otimes V_2 \otimes W_2^* \otimes W_1^*$which in Dirac notation
+  reads
   \[
-    v : \C \to V, \lambda \mapsto \lambda \ket{v}.
+    t = \sum_{i_1,i_2,j_1,j_2} T^{i_1 i_2}_{j_1 j_2}\,
+        \ket{v^1_{i_1}}\ket{v^2_{i_2}}\bra{w^2_{j_2}}\bra{w^1_{j_1}},
   \]
-  This means we can effectively let the space of vectors be the space
-  $\Hom(\C,V)$.
+  where $\{\ket{v^a_i}\}$ is a basis of $V_a$ and $\{\bra{w^b_j}\}$ is a basis
+  of $W_b^*$.
+  Equivalently, as a linear map $t : W_1 \otimes W_2 \to V_1 \otimes V_2$, its
+  action on basis vectors is
+  \[
+    t\bigl(\ket{w^1_{j_1}} \otimes \ket{w^2_{j_2}}\bigr)
+    = \sum_{i_1,i_2} T^{i_1 i_2}_{j_1 j_2}
+    \ket{v^1_{i_1}} \otimes \ket{v^2_{i_2}}.
+  \]
 \end{example}
 
 \begin{example}
@@ -617,6 +481,23 @@ the apply the swap.
 \end{tikzpicture}
 \]
 
+In coordinates, the reshape above looks like this: Take $f \in \Hom(V \ot W, X
+\ot Y)$ as its action
+\[
+  f \ket{v_i} \ot \ket{w_j} = \sum_{k,l} f_{kl,ij} \ket{x_k} \ot \ket{y_l}.
+\]
+We represent this as the $4$-D array $\texttt{f[i,j,k,l]}$. Bending up $W$ yields 
+\[
+  \ket{v_i} \mapsto \sum_j \ket{v_i} \ot \ket{w_k} \ot \bra{w_j} 
+  \mapsto
+  \sum_{jkl} f_{kl,ij} \ket{x_k} \ot \ket{y_l} \ot \bra{w_j}. 
+\]
+Now we apply the swap between spaces $Y \ot W^\ast \to W^\ast \ot Y$. Since we
+are dealing with simple vector spaces, this is trivial (without any
+coefficients):
+\[
+  \ket{v_i} \mapsto \sum_{j,k,l} f_{kl,ij} \ket{x_k} \ot \bra{w_j} \ot \ket{y_l}.
+\]
 
 
 A \emph{contraction} is a composite of identities and evaluation maps that
@@ -671,10 +552,8 @@ itself is the isomorphisms tbetween the presentations.}
 \begin{remark}
   In this formulation, we hvae generally defined our tensors to work without
   choosing a basis. Even if we do, our bases do not need to be coordinatized. We
-  will later see the use of categories (cf. \Cref{sect:Categories}) where we
-  have vector spaces that only admit a formal basis of symbols.
-
-  Traditionally however, we are developing tensors at least over the field $\C$.
+  will later see the use of categories (cf. \Cref{chap:Categories}) where we
+  have vector spaces that only admit a basis of formal symbols. Traditionally however, we are developing tensors over the field $\C$.
   Furthermore, all our vector spaces are indexable by $\C^n$ \todo{rephrase!}.
 
   It should also be mentioned that on the implementation level, we also have to
@@ -703,7 +582,7 @@ here written as
 
 
 
-\subsection{Tensor Networks \& Lattice Models}
+\section{Tensor Networks \& Lattice Models}
 
 \begin{literature}[\bf Tensor Networks]
   Tensor networks represent higher-rank tensors as the contraction of a network
@@ -753,6 +632,50 @@ here written as
   Reviews inlcude
   \cite{selingerSurveyGraphicalLanguages2011,vercleyenMathematicalStructureTensor2018}.
 \end{literature}
+
+\begin{definition}[Quantum States]
+  Let $A,B$ be quantum systems, for example over lattices. $\mathcal{H}_A,
+  \mcH_B$ are Hilbert-spaces associated to each system. A \emph{\green{pure
+  quantum state}} is a normalized vector $\ket\psi_A \in \mcH_A$ such that
+  $\braket{\psi}{\psi} = 1$.
+
+  Quantum mechanics allows us to \emph{measure} quantities such as \emph{spin},
+  \emph{energy} or \emph{magnetization} etc... . Such measurements are
+  represented by \emph{Hermitian operators}
+  \[
+    \hat{O}^\dagger = \hat{O}
+  \] 
+  on the Hilbert-space. Each observable holds an expectation value for each pure
+  state,
+  \[
+    \left\langle\hat{O}\right\rangle_\psi = \bra{\psi}\hat{O}\ket{\psi}.
+  \]
+  A \emph{Hamiltonian} $\hat{H}$ is an observable describing the energy of a
+  system, this is defined over its eigenspaces
+  \[
+    \hat{H}\ket{\psi_n} = E_n \ket{\psi_n}.
+  \]
+  The minimum energy eigenstate $\ket{\psi_0}$ with energy $E_0 = \min_n E_n$ is
+  called the \emph{ground state} of the system.
+  We can find this state by solving the optimization problem
+  \begin{equation}\label{back:eq:groundStateOpt}
+    \ket{\psi_0} = \argmin_{\psi} \bra{\psi} \hat{H} \ket{\psi} 
+  \end{equation}
+
+  \todo{How do we connect this to our bundle view on quantum mech?}
+  If we view quantum systems over a time parameter, $\ket{\psi(t)}$, its time
+  evolution is governed by the Schrödinger equation
+  \begin{equation}
+    \label{back:eq:schrodinger}
+    i\hbar \frac{\partial}{\partial t} \ket{\psi(t)} = \hat{H} \ket{\psi{t}}
+  \end{equation}
+  which has a (time-independent) unitary solution $U(t) = e^{-\tfrac{i }{\hbar}
+  \hat H t}$
+  \[
+    \ket{\psi(t)} = e^{-\tfrac{i}{\hbar} \hat H t} \ket{\psi(0)}.
+  \]
+  \myendmark
+\end{definition}
 
 Often times we will study quantum states and systems on a lattice. For
 $1$-dimensional systems, we can consider a lattice of $n$ \emph{sites} where
@@ -948,10 +871,10 @@ XXZ-Hamiltonian is represented by the MPO tensors
 \begin{equation}\label{back:mpo}
   W_{ij} = \begin{pmatrix}
     1 & 0 & 0 & 0 & 0 \\
-    S^x & 0 & 0 & 0 & 0 \\
-    S^y & 0 & 0 & 0 & 0 \\
-    S^z & 0 & 0 & 0 & 0 \\
-    0 & S^x & S^y & S^z & 1
+    \sx & 0 & 0 & 0 & 0 \\
+    \sy & 0 & 0 & 0 & 0 \\
+    \sz & 0 & 0 & 0 & 0 \\
+    0 & \sx & \sy & \sz & 1
   \end{pmatrix}_{ij}
 \end{equation}
 with bond dimension $5$, note that this acts on the physical states as such. 
@@ -986,7 +909,34 @@ $\bra{\Psi} H \ket{\Psi}$ by using MPSs and MPOs:
 \end{tikzpicture}
 \]
 
-\subsection{Tensor Network Algorithms}
+\section{Tensor Network Algorithms}
+
+One of the most common problems for tensor networks is determining the
+ground-state energy $E_0$ of a system. We know this can be done by the
+optimization method \eqref{back:eq:groundStateOpt} for finding
+\[
+  \ket{\psi_0} = \argmin_\psi \bra{\psi} \hat{H} \ket{\psi}.
+\]
+
+We represent $\ket\psi$ as an MPS $\{A_i\}$ and the hamiltonian as the MPO
+$\{W_i\}$.
+
+Bla energy expectation variational bla derivative so on
+
+Another problem is finding the time-evolved state of a Hamiltonian. Consider a
+nearest-neighbour interactive $H$ of the form
+\begin{equation}\label{back:eq:hamiltonianPairInteraction}
+  H = \sum_{i=1}^{N-1} \hat{h}_{i,i+1}.
+\end{equation}
+We can split it into even and odd terms
+\[
+  H = H_{o} + H_e = \sum_i h_{2i,2i+1} + \sum_i h_{2i-1, 2i}.
+\]
+Since they act on disjoint sites, all terms commute and we can apply a
+Trotter-decomposition
+\[
+  e^{i\hat H \delta t} \approx e^{i H_e \delta t}e^{i H_o \delta t} + \mathcal{O}(\delta t^2).  
+\]
 
 
 

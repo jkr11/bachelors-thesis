@@ -2,8 +2,8 @@
 \label{app:gen:groups}
 
 We recall some of the elementary definitions and results on groups as used in
-this work, mainly in \Cref{sect:symmetricTensorNetworks} and
-\Cref{sec:anyonsIntro}.
+this work, mainly in \Cref{chap:symmetricTensorNetworks} and
+\Cref{chap:anyonsIntro}.
 
 \begin{definition}
     A \emph{\green{group}} $(G,\cdot)$ consists of a (possibly infinite) set of
@@ -44,21 +44,56 @@ example:
 \end{definition}
 
 \begin{definition}[Representation theory of the symmetric group]
-    For $n \geq 2$ the symmetric group $S_n$ is equipped with two
-    one-dimensional representations, the \emph{trivial representation} where
-    every generator is equal to the identity, and the \emph{sign representation}
-    which equips each generator with its relative permutation parity.
+  For $n \geq 2$ the symmetric group $S_n$ is equipped with two one-dimensional
+  representations, the \emph{trivial representation} where every generator is
+  equal to the identity, and the \emph{sign representation} which equips each
+  generator with its relative permutation parity.
+\end{definition}
+
+Let $\Mat{n}{m}{\C}$ denote the set of complex $n \times m$ matrices. We can
+define the general linear group and the unitary group as follows:
+
+\begin{definition}
+  The \emph{\green{General Linear Group}} $\GL(V)$ of degree $n$ is the set of
+  all invertible linear maps $V$ onto itself.
+  If we choose a basis $V \cong \C^n$, then 
+  \[
+    \GL(V) \cong \GL(n, \C) 
+    = 
+    \{
+      A \in \Mat{n}{n}{\C} 
+      \mid 
+      \det(A) \neq 0
+    \}
+  \]
+  so all invertible $n \times n$ matrices over $\C$.
 \end{definition}
 
 \begin{definition}
-    The \emph{\green{General Linear Group}} $\GL{n}$ of degree $n$ is the set of
-    \todo{mention the field specifically?} complex $n\times n$ matrices that are
-    invertible, and its operation $\cdot$ is that of matrix multiplication. 
+  The \emph{\green{unitary group}} $\U(V) \subset \GL(V)$ consisting
+  of all maps additionally preserve the inner product
+  \begin{equation}
+    \U(V) 
+    = 
+    \{ 
+      U \in \GL(V) 
+      \mid 
+      \left\langle Tv, Tw \right\rangle 
+      = 
+      \left\langle v, w \right\rangle 
+      \forall v,w \in V 
+    \}.
+  \end{equation}
+  Again this is coordinatized over an orthonormal basis, and is isomorphic to
+  \begin{equation}
+    \U(n) = \{ U \in \GL(n,\C) \mid A^\dagger A = \mathop{I}_n \}.
+  \end{equation}
 \end{definition}
 
 \begin{definition}[Pure braid group {\cite[~Def.
-II]{wilsonGeometryTopologyBraid}}]
-  The pure braid group has a presentation in terms of generators $T_{i,j}$ which \"weave\" strand $I$ around strand $j$.
+II]{wilsonGeometryTopologyBraid}}]\label{def:pureBraidGroup} The pure braid
+group has a presentation in terms of generators $T_{i,j}$ which weaves strand
+$i$ around strand $j$.
   \[
     \PBr_n = \left\langle T_{ij} \mid ... \right\rangle
   \]
@@ -74,18 +109,24 @@ continuous unless stated otherwise. We follow \textcite[~Chapitre
 III]{bourbakiTopologieAlgebrique2016} for our definitions.
 
 \begin{definition}[Path on a manifold]
-    Let $M$ be a manifold. A path $\gamma : x \to y$ for $x,y \in X$ is a map
-    \[
-        \gamma : [0,1] \to X \quad \text{such that}\quad \gamma(0) = x \quad \text{and}\quad \gamma(1) = y.
-    \]
-    Given two paths $\gamma_1,\gamma_2$ such that $\gamma_1(1) = \gamma_2(0)$ we can define a concatenation of these paths as
-    \begin{equation}\label{app:top:pathConcatenation}
-        (\gamma_2 \circ \gamma_1)(t) \coloneqq \begin{cases}
-            \gamma_1(2t) & 0 \leq t \leq \frac{1}{2} \\
-            \gamma_2(2t - 1) & \frac{1}{2} < t \leq 1
-        \end{cases}
-    \end{equation}
-
+  Let $M$ be a manifold. A path $\gamma : x \to y$ for $x,y \in X$ is a map
+  \[
+    \gamma : [0,1] \to X 
+    \quad \text{such that} \quad 
+    \gamma(0) = x 
+    \quad \text{and} \quad
+    \gamma(1) = y.
+  \]
+  Given two paths $\gamma_1,\gamma_2$ such that $\gamma_1(1) = \gamma_2(0)$ we
+  can define a concatenation of these paths as
+  \begin{equation}\label{app:top:pathConcatenation}
+    (\gamma_2 \circ \gamma_1)(t) 
+    \coloneqq 
+    \begin{cases}
+      \gamma_1(2t) & 0 \leq t \leq \frac{1}{2} \\
+      \gamma_2(2t - 1) & \frac{1}{2} < t \leq 1
+    \end{cases}
+  \end{equation}
 \end{definition}
 
 
@@ -94,7 +135,11 @@ III]{bourbakiTopologieAlgebrique2016} for our definitions.
   \emph{\green{homotopy}} between two continuous functions $f,g : X \to Y$ is a
   continuous function
   \begin{equation}
-    H : X \times [0,1] \to Y \text{ such that } H(x,0) = f(x) \text{ and } H(x,1) = g(x)
+    H : X \times [0,1] \to Y  
+    \text{ such that } 
+    H(x,0) = f(x) 
+    \quad \text{and} \quad
+    H(x,1) = g(x)
   \end{equation}
 \end{definition}
 
@@ -202,6 +247,35 @@ this dependence, hence the definition of a \emph{connection}.
     This assignment is also called \emph{parallel transport}. If 
 \end{definition}
 
+\begin{definition}[Quantum Mechanics as a bundle]
+  Construct an error bundle for this. Let $\R \times \mathcal{H} \longrightarrow
+  \R$ be the trivial bundle over the time axis. The connection on this bundle is
+  given by the Schrodinger equation \eqref{back:eq:schrodinger} as
+  \[
+    \nabla = d + \frac{i}{\hbar} H(t) dt.
+  \]
+  A section of the bundle is a time dependent state $\ket{\psi(t)}$
+  \todo{tuple?} and the parallel transport operator is given by
+  \[
+    U(t_1, t_0) 
+    = 
+    \mathcal{T} \exp\left(-\frac{i}{\hbar } \int_{t_0}^{t_1} H(t) dt\right)
+  \]
+
+  We can do the same for an example over the Fib-anyons. 
+\end{definition}
+
+\begin{remark}[On Fiber Functors]
+  The difference in approaches (as we observed) to symmetries and categories is
+  fundamentally, that symmetries allow for a vectorized form of representations.
+  This is made formal by the construction of a fiber functor: A fiber functor is
+  a monoidal linear exact functor
+  \[
+    F : \CC \to \Veck
+  \]
+  such that no morphism is sent to zero. By \cref{cat:def:monoidalFunctor}, we know that the associator on $\CC$ must be lifted to the trivial associator of $\Veck$.
+\end{remark}
+
 \section{Tensor Decompositions \& Algorithms}
 
 \begin{definition}[Singular Value Decomposition (SVD), cf. {\cite[~Thm.
@@ -216,7 +290,7 @@ this dependence, hence the definition of a \emph{connection}.
   \]
   and $\Sigma$ is further diagonal, in fact is it made up of the
   \emph{singular values} of $A$.
-  
+
   This also enables us to perform a low rank appoximation of an operator by
   truncating $\Sigma$ to only keep its $r$ largest singular values. 
 \end{definition}

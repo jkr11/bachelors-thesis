@@ -1,7 +1,7 @@
 This is the proof for statement \Cref{sym:eq:u1_commutes} on page \pageref{sym:eq:u1_commutes}.
 
 \begin{lemma}
-  The $XXZ$ Hamiltonian admits a symmety under $U(\theta) = e^{i\theta S_{tot}^z }$ and diagonalizing with $S_{tot}^z$ suffices. 
+  The $XXZ$ Hamiltonian admits a symmety under $U(\theta) = e^{i\theta \stot^z}$ and diagonalizing with $\stot^z$ suffices.
 \end{lemma}
 
 \begin{proof}\label{app:proof:u1_commutes}
@@ -10,21 +10,98 @@ This is the proof for statement \Cref{sym:eq:u1_commutes} on page \pageref{sym:e
   \cite[Theorem~1.3.12]{Horn_Johnson_2012}.
 
   \begin{align*}
-    [H, S^z_{\mathrm{tot}}] = \sum_{i}^{N} [\sigma_i^x \sigma_{i+1}^x + \sigma_i^y \sigma_{i+1}^y + \Delta \sigma_i^z \sigma_i^z, \sum_{j = 1}^{N} \sigma_j^z ] 
+    [H, \stot^z]
+    = \sum_{i}^{N} [
+      \sx_i \sx_{i+1}
+      + \sy_i \sy_{i+1}
+      + \Delta \sz_i \sz_{i+1},
+      \sum_{j = 1}^{N} \sz_j]
   \end{align*}
   and since operators on different sites commute, only $j = i$ and $j = i+1$ contribute.
   So we ought to write
   \[
-    \sum_{i}^{N} [\sigma_i^x \sigma_{i+1}^x + \sigma_i^y \sigma_{i+1}^y + \Delta \sigma_i^z \sigma_i^z, \sigma_i^z + \sigma_{i+1}^z  ] 
+    \sum_{i}^{N} [
+      \sx_i \sx_{i+1}
+      + \sy_i \sy_{i+1}
+      + \Delta \sz_i \sz_{i+1},
+      \sz_i + \sz_{i+1}]
   \]
   and now using the identity $[AB,C] = A[B,C] + [A,C]B$:
   \[
-    [\sigma_i^x \sigma_{i+1}^x, \sigma_i^z + \sigma_{i+1}^z  ] = -2i(\sigma_i^y \sigma_{i+1}^x + \sigma_i^x \sigma_{i+1}^y  ) 
+    [\sx_i \sx_{i+1},
+      \sz_i + \sz_{i+1}]
+    = -2i(\sy_i \sx_{i+1}
+      + \sx_i \sy_{i+1})
   \]
   \[
-    [\sigma_i^y \sigma_{i+1}^y, \sigma_i^z + \sigma_{i+1}^z  ] = 2i(\sigma_i^x \sigma_{i+1}^{y} + \sigma_i^y \sigma_{i+1}^x  )
+    [\sy_i \sy_{i+1},
+      \sz_i + \sz_{i+1}]
+    = 2i(\sx_i \sy_{i+1}
+      + \sy_i \sx_{i+1})
   \]
   which cancel out. Furtermore, the $z$ spins commute as well. Thus the whole sum is $0$
   and we are done.
 \end{proof}
 
+
+\begin{remark}[Comment on the asymptotics of conserved quantities]
+  \label{app:sym:remark:asymptotics}
+  In \Cref{chap:symmetricTensorNetworks} we gave a comment on the number of
+  floats needed to store a symmetrized tensor compared to its dense equivalence.
+  Here we derived some asymptotic bounds on these requirements.
+
+  We can derive an asymptotic on the bound for the $\U{1}$ case first: We handle the case of spaces that are congruent to $(\C^2)^{\otimes N}$ and endomorphisms on there. We know by \eqref{symm:eq:U1FusionRule} that these evaluate to a binomial expression since
+  \[
+    (\C^2)^{\ot N} \cong (\chi_{-1} \ot \chi_1)^{\ot N} = \bigoplus_{k = 0}^{N} \chi_{N - 2k} \otimes \C^{N \choose k}
+  \]
+  and now we get for its operators in $\End((\C^2)^{\ot N})$ an expression of the form
+  \[
+    \End(V) 
+    \cong 
+    \bigoplus 
+      \id_{\chi_{N - 2k}} \ot\; \C^{{N \choose k} \times {N \choose k}}
+    \cong 
+      \C^{\sum_{k=0}^{N} {N \choose k}^2} = \C^{{2N} \choose N}.
+  \]
+  By Stirling's approximation, we can reduce this to the expression
+  \[
+    {2N \choose N} = \frac{(2N)!}{N!N!} = \frac{4^N}{\sqrt{\pi N}}.
+  \]
+  Compared to the traditional storage cost of $4^N$ for a dense operator, we get
+  an asymptotic speedup of $\frac{1}{\sqrt{\pi N}}$.
+
+  Now we apply the same structure to the $\SU{2}$ case. The operator here looks like
+  \[
+    \End(\C^{2N}) = \bigoplus_j \id_{j} \otimes \C^{m_j}
+  \]
+  where in the $\C^2$ case we can give the multiplicites as $m_j = {N \choose {N/2 - j}} - {N \choose {N/2 -j - 1}}$. Thus we need to find the exponent
+  \[
+    \sum_{k=-N}^N {N \choose {N/2 - j}} - {N \choose {N/2 -j - 1}}.
+  \]
+  We can show this evaluates to (TL-algebaar book) 
+  \[
+    C_N = \frac{1}{N+1} {2N \choose N} \approx \frac{4^N}{\sqrt{\pi}N^{3/2}}
+  \]
+  and we get a speedup of $1/(N+1)$ over $\U{1}$.
+  \myendmark
+\end{remark}
+
+This is an algebraic proof for statement \Cref{sym:eq:S1S2} on page \pageref{sym:eq:S1S2}.
+
+\begin{proof}[Algebraic Proof for the Representation of the XXX-Hamiltonian]
+  \label{app:sym:proof:S1S2correspondence}
+  By properties of the CG-tensors we can write the operator $S_1 \cdot S_2$ as
+  \[
+    S_1 \cdot S_2 = \sum_{j,m,j1,j2} \ket{j,m}\bra{j,m} S_1 \cdot S_2 \ket{j_1,m_1}\bra{j_1,m_1}
+  \]
+  and by an application of \eqref{sym:eq:Stot2expression} we can reduce this to
+  \[
+    S_1 \cdot S_2 = \sum_{j,m,j1,j2} \ket{j,m}\bra{j,m} (\stot^2 - 3/4) \ket{j_1,m_1}\bra{j_1,m_1}
+  \]  
+  By definition, $\ket{j,m}$ is an eigenvector of $\stotsq$ with value $j(j+1)$
+  whence we can apply this ot the inner expression and we end up with
+  \[
+    S_1 \cdot S_2 = \sum_{j,m} \frac{1}{2}(j(j+1) - \frac 3 2) \ket{j,m}\bra{j,m} = -\frac{3}{4} \ket{0,0}\bra{0,0} + \frac{1}{4} \sum_{-1}^{1} \ket{1,m}\bra{1,m}
+  \]
+  which is exactly the desired expression given in \Cref{sym:eq:S1S2}.
+\end{proof}
