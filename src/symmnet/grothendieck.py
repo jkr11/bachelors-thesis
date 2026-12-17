@@ -1,7 +1,3 @@
-"""
-Implements the actual grothendieck-ring underlying the fusion algebra (or is it the same ?). This allows us to pass in the entire dicts. 
-"""
-
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
@@ -15,7 +11,7 @@ Charge = Any
 
 @dataclass(frozen=True)
 class Rep:
-  "This is a ring element. .e. 2 * 1/2 + 3/2 is represented as"
+  "This is a ring element. 2 * 1/2 + 3/2 is represented as"
 
   "{1/2 : 2, 3/2 : 1}"
   symmetry: Symmetry
@@ -25,6 +21,10 @@ class Rep:
     terms = {charge: multiplicity for charge, multiplicity in self.terms.items() if multiplicity != 0}
 
     object.__setattr__(self, "terms", terms)
+
+  @property
+  def dimension(self) -> float:
+    return sum(multiplicity * self.symmetry.dimension(charge) for charge, multiplicity in self.terms.items())
 
   def __add__(self, other: Rep) -> Rep:
     result = dict(self.terms)
@@ -86,6 +86,9 @@ class Rep:
 
 
 class Symmetry(ABC):
+  def __call__(self, charge: Charge) -> Rep:
+    return self.irrep(charge)
+
   def irrep(self, charge: Charge) -> Rep:
     return Rep(self, {charge: 1})
 
@@ -123,6 +126,9 @@ class Symmetry(ABC):
     c: Charge,
   ) -> bool:
     return self.fusion(a, b).get(c, 0) != 0
+
+  @abstractmethod
+  def dimension(self, a: Charge) -> float: ...
 
   @abstractmethod
   def dual(self, a: Charge) -> Charge:
@@ -173,9 +179,111 @@ class Z2(Symmetry):
   def F_symbol(self, a, b, c, d, e, f) -> int:
     return 1
 
+
 class sVect(Z2):
   def twist(self, a):
-    return (-1)**a
+    return (-1) ** a
+
+
+from enum import Enum, auto
+import math
+
+class FibCharge(Enum):
+  ONE = auto()
+  TAU = auto()
+
+  def __repr__(self) -> str:
+    return "1" if self is FibCharge.ONE else "τ"
+
+
+class Fib(Symmetry):
+  @property
+  def unit(self) -> FibCharge:
+    return FibCharge.ONE
+
+  def fusion(
+    self,
+    a: FibCharge,
+    b: FibCharge,
+  ) -> dict[FibCharge, int]:
+    if a is FibCharge.ONE:
+      return {b: 1}
+
+    if b is FibCharge.ONE:
+      return {a: 1}
+
+    return {
+      FibCharge.ONE: 1,
+      FibCharge.TAU: 1,
+    }
+
+  def dimension(self, a: FibCharge) -> float:
+    import math
+    if a is FibCharge.ONE:
+      return 1.0
+    if a is FibCharge.TAU:
+      return (1 + math.sqrt(5)) / 2
+    raise ValueError(f"Unknown Fibonacci charge: {a}")
+
+  def dual(self, a: FibCharge) -> FibCharge:
+    return a
+
+  def R_symbol(
+    self,
+    a: FibCharge,
+    b: FibCharge,
+    c: FibCharge,
+  ) -> Any:
+    if a is FibCharge.TAU and b is FibCharge.TAU:
+      if c is FibCharge.ONE:
+        return complex(
+          math.cos(-4 * math.pi / 5),
+          math.sin(-4 * math.pi / 5),
+        )
+
+      if c is FibCharge.TAU:
+        return complex(
+          math.cos(3 * math.pi / 5),
+          math.sin(3 * math.pi / 5),
+        )
+
+    if self.is_valid(a, b, c):
+      return 1.0
+
+    raise ValueError(f"Invalid fusion channel: {a} × {b} → {c}")
+
+  def F_symbol(
+    self,
+    a: FibCharge,
+    b: FibCharge,
+    c: FibCharge,
+    d: FibCharge,
+    e: FibCharge,
+    f: FibCharge,
+  ) -> Any:
+    phi = (1 + math.sqrt(5)) / 2
+
+    if a is FibCharge.TAU and b is FibCharge.TAU and c is FibCharge.TAU and d is FibCharge.TAU:
+      matrix = {
+        (FibCharge.ONE, FibCharge.ONE): 1 / phi,
+        (FibCharge.ONE, FibCharge.TAU): 1 / math.sqrt(phi),
+        (FibCharge.TAU, FibCharge.ONE): 1 / math.sqrt(phi),
+        (FibCharge.TAU, FibCharge.TAU): -1 / phi,
+      }
+
+      if (e, f) in matrix:
+        return matrix[(e, f)]
+
+    if (
+      e in self.possible_charge_sectors(a, b)
+      and d in self.possible_charge_sectors(e, c)
+      and f in self.possible_charge_sectors(b, c)
+      and d in self.possible_charge_sectors(a, f)
+    ):
+      return 1.0
+
+    raise ValueError(f"Invalid F-symbol channel: ({a} × {b}) × {c} → {d}, intermediates {e}, {f}")
+
 
 class SU2(Symmetry):
   @property
@@ -197,13 +305,16 @@ class SU2(Symmetry):
   def F_symbol(self, a: float, b: float, c: float, d: float, e: float, f: float) -> Any:
     raise NotImplementedError("F_symbol")
 
+  def dimension(self, a: float) -> float:
+    return 2 * a + 1
+
 
 if __name__ == "__main__":
   su2 = SU2()
 
-  j0 = su2.irrep(0)
-  j1_2 = su2.irrep(1 / 2)
-  j1 = su2.irrep(2 / 2)
+  j0 = su2(0)
+  j1_2 = su2(1 / 2)
+  j1 = su2(2 / 2)
 
   print("Irreps:")
   print("Spin 0  :", j0)
@@ -218,3 +329,16 @@ if __name__ == "__main__":
 
   cube = j1_2 * j1_2 * j1_2
   print("(1/2)^(⊗3) =", cube)
+
+  rep1 = 2 * su2(1 / 2) + 3 * su2(3 / 2)
+  print(rep1.dimension)
+
+  rep = su2(1 / 2) * su2(1 / 2)
+  print(rep.dimension)
+
+
+  fib = Fib()
+  I = fib(FibCharge.ONE)
+  T = fib(FibCharge.TAU)
+  F = T * (T * T)
+  print((F).dimension)
