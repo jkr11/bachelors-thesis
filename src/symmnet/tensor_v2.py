@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence, Hashable
+from typing import Literal
 from math import prod
 
 import numpy as np
@@ -19,12 +20,13 @@ def charge_key(assignment: Mapping[Edge, Sector]) -> ChargeKey:
 class SymmetricTensor:
   """Symmetric tensor with degeneracy axes ordered as domain + codomain."""
 
-  def __init__(self, fusion_tree: FusionTree, degeneracy_tensors: Mapping[ChargeKey, np.ndarray] | None, dtype=complex) -> None:
+  def __init__(self, fusion_tree: FusionTree, degeneracy_tensors: Mapping[ChargeKey, np.ndarray] | Literal["ones","zeros","random"], dtype=complex) -> None:
     self.fusion_tree = fusion_tree
-    if degeneracy_tensors is not None:
-      self.degeneracy_tensors = dict(degeneracy_tensors)
+
+    if isinstance(degeneracy_tensors, str):
+      self.fill_random_degeneracy_tensors(type=degeneracy_tensors)
     else:
-      self.fill_random_degeneracy_tensors(ones=True)
+      self.degeneracy_tensors = dict(degeneracy_tensors)
 
   def _validate(self):
     ndim = len(self.fusion_tree.boundary)
@@ -71,6 +73,7 @@ class SymmetricTensor:
     precision = 3
     values = True
     tree = self.fusion_tree
+    cat = tree.category
     _domain = " ⊗ ".join(f"({str(edge.space)})" for edge in tree.domain) or "I"
     _codomain = " ⊗ ".join(f"({str(edge.space)})" for edge in tree.codomain) or "I"
     lines = [f"Tensor{self.fusion_tree.category} with charges", f"  {_domain} -> {_codomain}"]
@@ -81,8 +84,8 @@ class SymmetricTensor:
         block = self.degeneracy_tensors[charge_key(assignment)]
         if isinstance(block, int):
           block = np.array([block])
-        outer = ", ".join(str(assignment[e]) for e in tree.boundary)
-        internal = ", ".join(str(assignment[e]) for e in tree.internal_edges)
+        outer = ", ".join(str(   cat.label(assignment[e])) for e in tree.boundary)
+        internal = ", ".join(str(cat.label(assignment[e])) for e in tree.internal_edges)
         head = f"  outer=({outer}), internal=({internal}), shape={block.shape}"
         if values:
           head += f", value={np.array2string(block, prefix='  ')}"
@@ -93,16 +96,16 @@ class SymmetricTensor:
     return "\n".join(lines)
 
 
-  def fill_random_degeneracy_tensors(self, zeroes=False, ones=False, dtype=complex):
+  def fill_random_degeneracy_tensors(self, type:Literal["ones","zeros","random"], dtype=complex):
     rng = np.random.default_rng(seed=13371337)
     assigns = self.fusion_tree.charge_assignments()
 
     data = {}
     for aa in assigns:
       shape = tuple(edge.degeneracy(aa[edge]) for edge in self.fusion_tree.boundary)
-      if zeroes:
+      if type=="zeros":
         r_block = np.zeros(shape)
-      elif ones:
+      elif type=="ones":
         r_block = np.ones(shape)
       else:
         r_block = rng.standard_normal(shape)
@@ -137,7 +140,7 @@ class SymmetricTensor:
         )
         terms.append(weight * old_data[charge_key(old_assignment)])
 
-      result = np.zeros_like(terms[0], dtype=np.result_type(*(term.dtype for term in terms)))
+      result = np.zeros_like(terms[0], dtype=complex) # TODO: dtype handling 
       for term in terms:
         result += term
       new_data[charge_key(new_assignment)] = result
@@ -384,7 +387,7 @@ def test_random_paper_things():
       Fib.TAU: 1,
     },
   )
-  tensor = SymmetricTensor(fusion_tree=left_aligned_tree(Fib(), 5, V), degeneracy_tensors=None)
+  tensor = SymmetricTensor(fusion_tree=left_aligned_tree(Fib(), 5, V), degeneracy_tensors="ones")
   # print(tensor.domain)
   print(tensor.fusion_tree.nodes)
   domain = tensor.fusion_tree.domain
@@ -397,17 +400,18 @@ def test_random_paper_things():
 
   tree = FusionTree(SU2(), (e1,), (e2, e3), ((e1, e2, e3),), (NodeType.splitting,))
 
-  tensor = SymmetricTensor(fusion_tree=tree, degeneracy_tensors=None)
+  tensor = SymmetricTensor(fusion_tree=tree, degeneracy_tensors="ones")
   print(tensor)
   tensor.fuse_legs(e2, e3)
   print(tensor)
+  print([deg.shape for deg in tensor.degeneracy_tensors.values()])
 
 
 def test_bend():
   from symmnet.categories import SU2
 
   tree = left_aligned_tree(SU2(), 3, Space(SU2(), {1: 2}))
-  tensor = SymmetricTensor(tree, degeneracy_tensors=None)
+  tensor = SymmetricTensor(tree, degeneracy_tensors="ones")
   print(tensor)
   tensor.bend_leg(tree.domain[-1], end="right")
   print(tensor)
@@ -420,7 +424,7 @@ def test_svd():
   from symmnet.categories import SU2
 
   tree = left_aligned_tree(SU2(), 5, Space(SU2(), {1 : 1, 2 : 1}))
-  tensor = SymmetricTensor(tree, degeneracy_tensors=None)
+  tensor = SymmetricTensor(tree, degeneracy_tensors="ones")
   print(tensor) 
   #for i in range(4,1, -1):
   #  print(i,i-1)
@@ -437,7 +441,7 @@ def test_bubble():
   tree = FusionTree(
     Fib(), (p,), (q,), ((p,x,y), (x,y,q)), (NodeType.splitting, NodeType.fusion)
   )
-  tensor = SymmetricTensor(tree, None)
+  tensor = SymmetricTensor(tree, "ones")
   print(tensor.fusion_tree.nodes)
   print(tensor)
   tensor.remove_bubble()
@@ -450,17 +454,17 @@ def test_two_bubbles_in_series():
 
   cat = SU2()
   sp = Space(cat, {1: 1, 3: 1})
-  sp2 = Space(cat, {1 : 1, 3 : 1})
+  sp2 = Space(cat, {1 : 1})
 
   p, q = Edge("p", sp), Edge("q", sp2)
   x1, y1, x2, y2 = (Edge(n, None) for n in ("x1", "y1", "x2", "y2"))
   m = Edge("m")
   tree = FusionTree(
     cat, (p,), (q,),
-    ((p, x1, y1), (x1, y1, m), (m, x2, y2), (x2, y2, q)),
-    (NodeType.splitting, NodeType.fusion, NodeType.splitting, NodeType.fusion),
+    ((p, x1, m), (m, y1, y2), (y1, y2, x2 ), (x1,x2, q)),
+    (NodeType.splitting, NodeType.splitting, NodeType.fusion, NodeType.fusion),
   )
-  tensor = SymmetricTensor(tree, None)
+  tensor = SymmetricTensor(tree, "ones")
   print(tensor.fusion_tree.charge_assignments())
   print(tensor)
   tensor.remove_bubble()
