@@ -31,7 +31,7 @@ class FusionCategory[S: Hashable](ABC):
   @abstractmethod
   def F(self, a, b, c, d, e, f) -> np.ndarray: ...
 
-  def R(self, a, b, c, inv:bool=False) -> np.ndarray:  # This is not abstract cause some may not implement it? but we can drop the None sector
+  def R(self, a, b, c, inv: bool = False) -> np.ndarray:  # This is not abstract cause some may not implement it? but we can drop the None sector
     raise NotImplementedError(f"{type(self).__name__} is not braided with type {self.braiding_type}")
 
   def Z(self, a: S) -> np.ndarray:
@@ -58,7 +58,9 @@ class FusionCategory[S: Hashable](ABC):
 
   def bend_factor(self, par, sib):
     import math
-    return math.sqrt(self.dim(par)/self.dim(sib))
+
+    return math.sqrt(self.dim(par) / self.dim(sib))
+
 
 class MultiplicityFreeFusionCategory[S: Hashable](FusionCategory[S]):
   def N(self, a, b, c) -> int:
@@ -249,21 +251,25 @@ class Fib(MultiplicityFreeFusionCategory):
       return self._Fmat[self._Findex[e], self._Findex[f]]
     return 1.0
 
-  def R(self, a, b, c, inv:bool=False):
+  def R(self, a, b, c, inv: bool = False):
     if not self.N(a, b, c):
       return 0.0
     r = self._Rvals.get((a, b, c), 1.0)
     return np.conjugate(r) if inv else r
-  
+
+
 from sympy import Rational
 from sympy.physics.wigner import wigner_6j
 import math
+
 
 @lru_cache(maxsize=None)
 def _six_j(a, b, e, c, d, f) -> float:
   def h(x):
     return Rational(x, 2)
+  print("6j called with:", (h(a), h(b), h(e), h(c), h(d), h(f)))
   return float(wigner_6j(h(a), h(b), h(e), h(c), h(d), h(f)))
+
 
 class SU2(MultiplicityFreeFusionCategory[int]):  # We implement this as 2j for clarity
   def __init__(self):
@@ -284,7 +290,10 @@ class SU2(MultiplicityFreeFusionCategory[int]):  # We implement this as 2j for c
 
   def F(self, a, b, c, d, e, f):
     phase = (-1) ** ((a + b + c + d) // 2)
-    return phase * math.sqrt((e + 1) * (f + 1)) * _six_j(a,b,e,c,d,f)
+    return phase * math.sqrt((e + 1) * (f + 1)) * _six_j(a, b, e, c, d, f)
+
+  def recouple(self, x1, x2, y1, y2, c, g, channel="left"):
+    return self._mixed_phase(x1, x2, y1, y2, c, g) * math.sqrt((c + 1) * (g + 1)) * _six_j(x1, x2, c, y2, y1, g)
 
   def R(self, a, b, c):  # Also the array issue
     return (-1) ** ((a + b - c) // 2)  # Int division does not yet work this out
@@ -329,9 +338,7 @@ class Space[Sector]:
     return tuple(sector for sector, multiplicity in self.multiplicities.items() if multiplicity > 0)
 
   def dual(self) -> Space:
-    return Space(self.cat, {
-      self.cat.dual(sect) : mul for sect, mul in self.multiplicities.items()
-    })
+    return Space(self.cat, {self.cat.dual(sect): mul for sect, mul in self.multiplicities.items()})
 
   def degeneracy(self, sector: Sector) -> int:
     return self.multiplicities.get(sector, 0)
@@ -356,6 +363,19 @@ class Space[Sector]:
         for sectr in self.cat.fusion_outcomes(secta, secto):
           mul[sectr] = mul.get(sectr, 0) + multa * multo
     return Space(self.cat, mul)
+
+  def __eq__(self, other: object) -> bool:
+    if not isinstance(other, Space):
+      return NotImplemented
+    return all( # self.cat == other.cat and #TODO fix cat checks
+      self.degeneracy(sector) == other.degeneracy(sector) for sector in set(self.multiplicities) | set(other.multiplicities)
+    )
+
+  def __hash__(self):
+    return hash(frozenset(
+        (sector, self.degeneracy(sector))
+        for sector in self.sectors
+    ))
 
 
 def unit_space(cat: MultiplicityFreeFusionCategory) -> Space:  # TODO: check
