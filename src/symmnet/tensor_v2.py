@@ -472,11 +472,194 @@ def test_two_bubbles_in_series():
   tensor.remove_bubble()
   print(tensor)
 
+from symmnet.categories import SU2, Fib
 
+def test_operator_contraction():
+  # Tests the TL-projector really is a projector thereof
+  from symmnet.fusiontree_v2 import four_operator_tree, draw
+  cat = Fib()
+  tree = four_operator_tree(cat, space=Space(cat, {Fib.TAU : 1})) # 1/2 on every leg like for the projectors
+  tensor = SymmetricTensor(tree, {
+    charge_key(assignment): np.full(
+      (1, 1, 1, 1),
+      0.0 if assignment[tree.internal_edges[0]] == Fib.VAC else 1.0,
+      dtype=complex,
+    )
+    for assignment in tree.charge_assignments()
+  })
+  import copy
+  print(draw(tensor.fusion_tree))
+  print(tensor)
+  t2 = copy.deepcopy(tensor)
+  tensor.fuse_legs(tensor.codomain[0], tensor.codomain[1])
+  print(draw(tensor.fusion_tree))
+  print(tensor)
+  t2.fuse_legs(t2.domain[0],t2.domain[1])
+  print(draw(t2.fusion_tree))
+  print(t2)
+  new_tensor = tensor.insert(t2, tensor.codomain[0], t2.domain[0])
+  print(draw(new_tensor.fusion_tree))
+  print(new_tensor)
+  print(new_tensor.fuse_to_operator())
+  print(new_tensor)
+
+def build_su2_mps_parts(n:int=6): # Yeah n is doubled here for reasons (laziness)
+  cat = SU2()
+  phys_space = Space(cat, {1:1})
+  phys_edges = [Edge(f"p{i}", phys_space) for i in range(2*n)]  # Physical spaces are 1/2
+  cur = Space(cat, {0:1}) # leftmost space
+  bond_edges = [Edge("b0", cur)] + [Edge(f"b{i}", cur := cur * phys_space) for i in range(1,n)]
+  cur = Space(cat, {0:1})
+  bond_right = [Edge("brN",cur)]+[Edge(f"rb{i}", cur := cur * phys_space) for i in range(n-1,0,-1)]
+  bond_right.reverse()
+  return phys_edges, bond_edges + bond_right
+
+
+
+def test_mps(n:int=6):
+  phys,bonds = build_su2_mps_parts(n)
+  tensors = []
+  for i in range(len(phys)-1):
+    cat = SU2()
+    ftree = FusionTree(cat, domain=(bonds[i],),codomain=(phys[i],bonds[i+1],), nodes=((bonds[i],phys[i],bonds[i+1]),) ,directions=(NodeType.splitting,))
+    tensors.append(SymmetricTensor(ftree, "random"))
+
+  print(tensors[-1])
+  return tensors
+
+def construct_xxx_mpo():
+  cat = SU2()
+  from symmnet.fusiontree_v2 import four_operator_tree, draw
+  phys_space = Space(cat, {1:1})
+  bond_space = Space(cat, {0 : 2, 2 : 1})
+  domain=(Edge("bl", bond_space),Edge("pb", phys_space))
+  codomain=(Edge("pt", phys_space), Edge("br", bond_space))
+  internal = Edge("jint", None)
+  tree= FusionTree(category=cat, domain=domain, codomain=codomain, 
+                    nodes=((domain[0],domain[1],internal), (internal, codomain[0], codomain[1])),
+                    directions=(NodeType.fusion, NodeType.splitting))
+  #tensor = SymmetricTensor(tree, "ones")
+  blocks = {}
+  for assignment in tree.charge_assignments():
+    outer = tuple(assignment[e] for e in tree.boundary)
+    internal = tuple(assignment[e] for e in tree.internal_edges)
+    #print(outer)
+    #print(internal)
+    key = charge_key(assignment)
+
+    if outer == (0, 1, 1, 0) and internal == (1,):
+        blocks[key] = np.array([[[[1.0, 0.0]]], [[[0.0, 1.0]]]], dtype=complex)
+
+    elif outer == (0, 1, 1, 2) and internal == (1,):
+        blocks[key] = np.array([[[[1.0]]], [[[0.0]]]], dtype=complex)
+
+    elif outer == (2, 1, 1, 0) and internal == (1,):
+        blocks[key] = np.array([[[[1.0, -.75]]]], dtype=complex)
+
+    elif outer == (2, 1, 1, 2) and internal == (1,):
+        blocks[key] = np.array([[[[0.0]]]], dtype=complex)
+
+    elif outer == (2, 1, 1, 2) and internal == (3,):
+        blocks[key] = np.array([[[[0.0]]]], dtype=complex)
+
+  tensor = SymmetricTensor(tree, blocks)
+  #print(tensor)
+  return tensor
+
+def construct_xxx_left_right_mpos():
+  cat = SU2()
+  from symmnet.fusiontree_v2 import four_operator_tree, draw
+  phys_space = Space(cat, {1:1})
+  bond_space = Space(cat, {0 : 1})
+  bond_space_01 = Space(cat, {0 : 2, 2 : 1})
+  domain_l=(Edge("bl", bond_space),Edge("pb", phys_space))
+  codomain_l=(Edge("pt", phys_space), Edge("br", bond_space_01))
+  internal = Edge("jint", None)
+  tree_l= FusionTree(category=cat, domain=domain_l, codomain=codomain_l, 
+                    nodes=((domain_l[0],domain_l[1],internal), (internal, codomain_l[0], codomain_l[1])),
+                    directions=(NodeType.fusion, NodeType.splitting))
+  #tensor = SymmetricTensor(tree, "ones")
+  blocks = {}
+  for assignment in tree_l.charge_assignments():
+    outer = tuple(assignment[e] for e in tree_l.boundary)
+    internal = tuple(assignment[e] for e in tree_l.internal_edges)
+    #print(outer)
+    #print(internal)
+    key = charge_key(assignment)
+
+    if outer == (0, 1, 1, 0) and internal == (1,):
+        blocks[key] = np.array([[[[1.0, 0.0]]]], dtype=complex)
+
+    elif outer == (0, 1, 1, 2) and internal == (1,):
+        blocks[key] = np.array([[[[1.0]]]], dtype=complex)
+
+#    elif outer == (2, 1, 1, 0) and internal == (1,):
+#        blocks[key] = np.array([[[[1.0, -.75]]]], dtype=complex)
+#
+#    elif outer == (2, 1, 1, 2) and internal == (1,):
+#        blocks[key] = np.array([[[[0.0]]]], dtype=complex)
+#
+#    elif outer == (2, 1, 1, 2) and internal == (3,):
+#        blocks[key] = np.array([[[[0.0]]]], dtype=complex)
+
+  tensor_l = SymmetricTensor(tree_l, blocks)
+  #print(tensor_l)
+  domain_r=(Edge("bl", bond_space_01),Edge("pb", phys_space))
+  codomain_r=(Edge("pt", phys_space), Edge("br", bond_space))
+  internal = Edge("jint", None)
+  tree_r= FusionTree(category=cat, domain=domain_r, codomain=codomain_r, 
+                    nodes=((domain_r[0],domain_r[1],internal), (internal, codomain_r[0], codomain_r[1])),
+                    directions=(NodeType.fusion, NodeType.splitting))
+  blocks = {}
+  for assignment in tree_r.charge_assignments():
+    outer = tuple(assignment[e] for e in tree_r.boundary)
+    internal = tuple(assignment[e] for e in tree_r.internal_edges)
+    #print(outer)
+    #print(internal)
+    key = charge_key(assignment)
+
+    if outer == (0, 1, 1, 0) and internal == (1,):
+        blocks[key] = np.array([[[[0.0, 1.0]]]], dtype=complex)
+
+    elif outer == (2, 1, 1, 0) and internal == (1,):
+        blocks[key] = np.array([[[[-3/4]]]], dtype=complex)
+  tensor_r = SymmetricTensor(tree_r, blocks)
+  return tensor_l, tensor_r
+
+def apply_mpo(mps, mpos):
+  tree = lambda t: t.fusion_tree
+
+  X = mps[0].contract(mpos[0], [tree(mps[0]).codomain[0]], [tree(mpos[0]).domain[1]], prefix_other="w0:")
+  for i in range(1, len(mps)):
+    X = X.contract(mps[i], [tree(X).codomain[-1]], [tree(mps[i]).domain[0]], prefix_other=f"m{i}:")
+    t = tree(X)
+    X = X.contract(mpos[i], [t.codomain[-3], t.codomain[-2]], list(tree(mpos[i]).domain), prefix_other=f"w{i}:")
+  return X
+
+from symmnet.fusiontree_v2 import draw
+import copy
 if __name__ == "__main__":
-  test_fmove_fib()
-  test_bend()
-  test_svd()
-  print("+=====+ Bubble +======+")
-  test_bubble()
-  test_two_bubbles_in_series()
+  #test_fmove_fib()
+  #test_bend()
+  #test_svd()
+  #print("+=====+ Bubble +======+")
+  #test_bubble()
+ # test_two_bubbles_in_series()
+  #test_random_paper_things()
+  #test_operator_contraction()
+  mpst = test_mps(3)
+  print(len(mpst))
+  mpo_tensor = construct_xxx_mpo()
+  l,r = construct_xxx_left_right_mpos()
+  mpots = [l] + [mpo_tensor] * 4 + [r]
+  apply_mpo(mpst, mpots)
+  #lt : SymmetricTensor = mpst[0]
+  #ltc = copy.deepcopy(lt)
+  #ltc.conjugate()
+  #print(lt)
+  #print(l)
+  #print(draw(ltc.fusion_tree))
+  #lb = lt.insert(l, lt.codomain[0], l.domain[1])
+  #print(lb)
+  #print(draw(lb.fusion_tree))
+  #lb.insert(ltc, lb.codomain[0], ltc.domain[0]) #TODO: dynamic renaming of edges
