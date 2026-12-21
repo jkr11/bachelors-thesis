@@ -61,6 +61,9 @@ class FusionCategory[S: Hashable](ABC):
 
     return math.sqrt(self.dim(par) / self.dim(sib))
 
+  def space(self, sectors:Mapping[S,int]|list[S]) -> Space:
+    degeneracies = sectors if isinstance(sectors, Mapping) else dict.fromkeys(sectors, 1) # TODO whty not check
+    return Space(self, dict(degeneracies))
 
 class MultiplicityFreeFusionCategory[S: Hashable](FusionCategory[S]):
   def N(self, a, b, c) -> int:
@@ -124,7 +127,9 @@ class DeligneProductCategory[S: Hashable, T: Hashable](FusionCategory[ProductSec
 
   def F(self, a, b, c, d, e, f):
     return np.einsum(
-      "ijkl,mnop->imjnkolp", self.left.F(a.left, b.left, c.left, d.left, e.left, f.left), self.F(a.right, b.right, c.right, d.right, e.right, f.right)
+      "ijkl,mnop->imjnkolp", 
+      self.left.F(a.left, b.left, c.left, d.left, e.left, f.left), 
+      self.F(a.right, b.right, c.right, d.right, e.right, f.right)
     )
 
 
@@ -267,7 +272,7 @@ import math
 def _six_j(a, b, e, c, d, f) -> float:
   def h(x):
     return Rational(x, 2)
-  print("6j called with:", (h(a), h(b), h(e), h(c), h(d), h(f)))
+  #print("6j called with:", (h(a), h(b), h(e), h(c), h(d), h(f)))
   return float(wigner_6j(h(a), h(b), h(e), h(c), h(d), h(f)))
 
 
@@ -293,7 +298,7 @@ class SU2(MultiplicityFreeFusionCategory[int]):  # We implement this as 2j for c
     return phase * math.sqrt((e + 1) * (f + 1)) * _six_j(a, b, e, c, d, f)
 
   def recouple(self, x1, x2, y1, y2, c, g, channel="left"):
-    return self._mixed_phase(x1, x2, y1, y2, c, g) * math.sqrt((c + 1) * (g + 1)) * _six_j(x1, x2, c, y2, y1, g)
+    return (-1) ** ((x2 + y1 + c + g) // 2) * math.sqrt((c + 1) * (g + 1)) * _six_j(x1, x2, c, y2, y1, g)
 
   def R(self, a, b, c):  # Also the array issue
     return (-1) ** ((a + b - c) // 2)  # Int division does not yet work this out
@@ -318,7 +323,7 @@ class Space[Sector]:
   This is the expression that arises after reducing an object in a FusionCategory, i.e. we always store V = \bigoplus_a m_a * V_a for the space.
   """
 
-  def __init__(self, category: MultiplicityFreeFusionCategory, multiplicities: Mapping[Sector, int]):
+  def __init__(self, category: FusionCategory|MultiplicityFreeFusionCategory, multiplicities: Mapping[Sector, int]):
     self.cat = category
     self.multiplicities = multiplicities
 
