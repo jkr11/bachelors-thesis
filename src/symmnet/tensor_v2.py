@@ -1,38 +1,79 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence, Hashable
-from typing import Literal
 from math import prod
 
 import numpy as np
 
 from symmnet.fusiontree_v2 import Edge, FusionTree, NodeType, left_aligned_tree, Space
+from symmnet.categories import FusionCategory
 
 type Sector = Hashable
 
 ChargeKey = frozenset[tuple[Edge, Sector]]
+# fmt : off
 
 
 def charge_key(assignment: Mapping[Edge, Sector]) -> ChargeKey:
   return frozenset(assignment.items())  # Why cant this language be normal -> This must mean this is bad code
 
+def _maybe_edge(x:Space|Edge, name:str) -> Edge:
+  if isinstance(x, Edge): return x
+  elif isinstance(x, Space): return Edge(name, x)
 
-class SymmetricTensor:
-  """Symmetric tensor with degeneracy axes ordered as domain + codomain."""
+class SymmetricTensor: # Make inherit from abcTensor???T OTO
+  """Symmetric tensor with degeneracy axes ordered as domain + codomain. TODO: lasyten uses codomain[::-1] here? what do we do?"""
 
-  def __init__(self, fusion_tree: FusionTree, degeneracy_tensors: Mapping[ChargeKey, np.ndarray] | Literal["ones","zeros","random"], dtype=complex) -> None:
-    self.fusion_tree = fusion_tree
-
-    if isinstance(degeneracy_tensors, str):
-      self.fill_random_degeneracy_tensors(type=degeneracy_tensors)
+  def __init__(
+    self,
+    cat:FusionCategory,
+    domain:Sequence[Space | Edge],
+    codomain:Sequence[Space | Edge],
+    fill:str="zeros",
+    blocks:Mapping[ChargeKey, np.ndarray]|None=None,
+    *, 
+    dtype=complex,
+  ) -> None:
+    self.fusion_tree = FusionTree.default(
+      cat,
+      tuple([_maybe_edge(s, f"d{i}") for i, s in enumerate(domain)]),
+      tuple([_maybe_edge(s, f"c{i}") for i, s in enumerate(codomain)])
+    )
+    self.degeneracy_tensors = {}
+    if blocks is not None:
+      self.degeneracy_tensors = blocks
     else:
-      self.degeneracy_tensors = dict(degeneracy_tensors)
+      self.fill_random_degeneracy_tensors(fill, dtype=dtype) # TODO: make ret
+    self._validate()
+
+
+  @classmethod
+  def from_tree(cls, fusiontree:FusionTree, fill:str="random", blocks:Mapping[ChargeKey, np.ndarray]|None=None) -> SymmetricTensor:
+    self = cls.__new__(cls) # TODO is this really how you do it?
+    self.fusion_tree = fusiontree
+    if blocks is not None:
+      self.degeneracy_tensors = blocks
+    else:
+      self.fill_random_degeneracy_tensors(fill)
+    return self
+
+  #@classmethod # TODO: split from_tree
+  #def from_blocks(cls, blocks:Mapping[ChargeKey, np.ndarray]) -> SymmetricTensor:
 
   def _validate(self):
     ndim = len(self.fusion_tree.boundary)
     for assignment in self.fusion_tree.charge_assignments():
       deg = self.degeneracy_tensors[charge_key(assignment)]
       assert ndim == deg.ndim, "degenracy tensor must have same shape as full"
+    tree = self.fusion_tree
+    for a in tree.charge_assignments():
+      key = charge_key(a)
+      if key not in self.degeneracy_tensors:
+        raise ValueError(f"missing block for {[(e.id, s) for e, s in a.items()]}")
+      expected = tuple(e.degeneracy(a[e]) for e in tree.boundary)
+      got = self.degeneracy_tensors[key].shape
+      if got != expected:
+        raise ValueError(f"block {[(e.id, a[e]) for e in tree.boundary]} has shape {got}, but the spaces require {expected}")
 
   @property
   def shape(self) -> tuple[float, ...]:
@@ -51,20 +92,19 @@ class SymmetricTensor:
     return tuple(dimensions)
 
   @property
-  def dim(self) -> float:
-    return prod(self.shape)
-
+  def dim(self) -> float: return prod(self.shape)
   @property
-  def ndim(self) -> int:
-    return len(self.fusion_tree.boundary)
-
+  def ndim(self) -> int: return len(self.fusion_tree.boundary)
   @property
-  def domain(self):
-    return self.fusion_tree.domain
-
+  def domain(self): return self.fusion_tree.domain
   @property
-  def codomain(self):
-    return self.fusion_tree.codomain
+  def codomain(self): return self.fusion_tree.codomain
+  @property
+  def signature(self): return f"{self._domain_str} -> {self._codomain_str}"
+  @property
+  def _domain_str(self) -> str: return " ⊗ ".join(f"({str(edge.space)})" for edge in self.fusion_tree.domain) or "I"
+  @property
+  def _codomain_str(self) -> str: return " ⊗ ".join(f"({str(edge.space)})" for edge in self.fusion_tree.codomain) or "I"
 
   def __str__(self) -> str:
     MAX_BLOCKS = 6
@@ -74,8 +114,8 @@ class SymmetricTensor:
     values = True
     tree = self.fusion_tree
     cat = tree.category
-    _domain = " ⊗ ".join(f"({str(edge.space)})" for edge in tree.domain) or "I"
-    _codomain = " ⊗ ".join(f"({str(edge.space)})" for edge in tree.codomain) or "I"
+    _domain = self._domain_str
+    _codomain = self._codomain_str
     lines = [f"Tensor{self.fusion_tree.category} with charges", f"  {_domain} -> {_codomain}"]
     assignments = tree.charge_assignments()
     shown = assignments if MAX_BLOCKS is None else assignments[:MAX_BLOCKS]
@@ -84,7 +124,7 @@ class SymmetricTensor:
         block = self.degeneracy_tensors[charge_key(assignment)]
         if isinstance(block, int):
           block = np.array([block])
-        outer = ", ".join(str(   cat.label(assignment[e])) for e in tree.boundary)
+        outer = ", ".join(str(cat.label(assignment[e])) for e in tree.boundary)
         internal = ", ".join(str(cat.label(assignment[e])) for e in tree.internal_edges)
         head = f"  outer=({outer}), internal=({internal}), shape={block.shape}"
         if values:
