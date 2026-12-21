@@ -39,9 +39,9 @@ class SymmetricTensor: # Make inherit from abcTensor???T OTO
       tuple([_maybe_edge(s, f"d{i}") for i, s in enumerate(domain)]),
       tuple([_maybe_edge(s, f"c{i}") for i, s in enumerate(codomain)])
     )
-    self.degeneracy_tensors = {}
+    self.blocks = {}
     if blocks is not None:
-      self.degeneracy_tensors = blocks
+      self.blocks = blocks
     else:
       self.fill_random_degeneracy_tensors(fill, dtype=dtype) # TODO: make ret
     self._validate()
@@ -52,7 +52,7 @@ class SymmetricTensor: # Make inherit from abcTensor???T OTO
     self = cls.__new__(cls) # TODO is this really how you do it?
     self.fusion_tree = fusiontree
     if blocks is not None:
-      self.degeneracy_tensors = blocks
+      self.blocks = blocks
     else:
       self.fill_random_degeneracy_tensors(fill)
     return self
@@ -63,15 +63,15 @@ class SymmetricTensor: # Make inherit from abcTensor???T OTO
   def _validate(self):
     ndim = len(self.fusion_tree.boundary)
     for assignment in self.fusion_tree.charge_assignments():
-      deg = self.degeneracy_tensors[charge_key(assignment)]
+      deg = self.blocks[charge_key(assignment)]
       assert ndim == deg.ndim, "degenracy tensor must have same shape as full"
     tree = self.fusion_tree
     for a in tree.charge_assignments():
       key = charge_key(a)
-      if key not in self.degeneracy_tensors:
+      if key not in self.blocks:
         raise ValueError(f"missing block for {[(e.id, s) for e, s in a.items()]}")
       expected = tuple(e.degeneracy(a[e]) for e in tree.boundary)
-      got = self.degeneracy_tensors[key].shape
+      got = self.blocks[key].shape
       if got != expected:
         raise ValueError(f"block {[(e.id, a[e]) for e in tree.boundary]} has shape {got}, but the spaces require {expected}")
 
@@ -86,7 +86,7 @@ class SymmetricTensor: # Make inherit from abcTensor???T OTO
         sector = assignment[edge]
         sector_dimensions.setdefault(
           sector,
-          self.fusion_tree.category.dim(sector) * self.degeneracy_tensors[key].shape[axis],
+          self.fusion_tree.category.dim(sector) * self.blocks[key].shape[axis],
         )
       dimensions.append(sum(sector_dimensions.values()))
     return tuple(dimensions)
@@ -121,7 +121,7 @@ class SymmetricTensor: # Make inherit from abcTensor???T OTO
     shown = assignments if MAX_BLOCKS is None else assignments[:MAX_BLOCKS]
     with np.printoptions(threshold=threshold, edgeitems=edgeitems, precision=precision, suppress=True):
       for assignment in shown:
-        block = self.degeneracy_tensors[charge_key(assignment)]
+        block = self.blocks[charge_key(assignment)]
         if isinstance(block, int):
           block = np.array([block])
         outer = ", ".join(str(cat.label(assignment[e])) for e in tree.boundary)
@@ -197,7 +197,7 @@ class SymmetricTensor: # Make inherit from abcTensor???T OTO
     axes = (boundary.index(a), boundary.index(b)) if a in boundary and b in boundary else None
 
     self.fusion_tree.rmove(node_index)
-    self.degeneracy_tensors = {
+    self.blocks = {
       charge_key(assignment): self.fusion_tree.category.R(
         assignment[a],
         assignment[b],
@@ -205,9 +205,9 @@ class SymmetricTensor: # Make inherit from abcTensor???T OTO
         under,  # TODO investigate
       )
       * (
-        np.swapaxes(self.degeneracy_tensors[charge_key(assignment)], *axes)  # I hope this is right for axes, the programming guide does it for sure
+        np.swapaxes(self.blocks[charge_key(assignment)], *axes)  # I hope this is right for axes, the programming guide does it for sure
         if axes is not None
-        else self.degeneracy_tensors[charge_key(assignment)]
+        else self.blocks[charge_key(assignment)]
       )
       for assignment in assignments
     }
@@ -223,7 +223,7 @@ class SymmetricTensor: # Make inherit from abcTensor???T OTO
 
   def _swap_adjacent_legs(self, edge1: Edge, edge2: Edge) -> None:
     # p#rint(f"Target: {edge1}, {edge2}")
-    #for edge in self.fusion_tree.path_between_edges(edge1, edge2):
+    # for edge in self.fusion_tree.path_between_edges(edge1, edge2):
     #  self.fmove(edge)
     self._make_adjacent(edge1, edge2)
     # print(self.fusion_tree.nodes)
@@ -261,7 +261,7 @@ class SymmetricTensor: # Make inherit from abcTensor???T OTO
     axis = min(ax1, ax2)
     left, right = (edge1, edge2) if ax1 < ax2 else (edge2, edge1)
 
-    old = [(a, self.degeneracy_tensors[charge_key(a)]) for a in tree.charge_assignments()]
+    old = [(a, self.blocks[charge_key(a)]) for a in tree.charge_assignments()]
     fused, parent, vac = tree.fuse_legs(left, right)
     assert tree.axes(fused)[0] == axis
 
@@ -296,13 +296,14 @@ class SymmetricTensor: # Make inherit from abcTensor???T OTO
       # assert result.shape[axis] == fused.degeneracy(b[fused])
       new_data[charge_key(b)] = result
 
-    self.degeneracy_tensors = new_data
+    self.blocks = new_data
     return fused
 
   def align(self, side:str="left") -> None:
     while moves := self.fusion_tree.spine_moves(side): self.fmove(moves[0])
 
-  def bend_leg(self, leg: Edge, end: str = "right") -> Edge:
+  def bend_leg(self, leg:Edge, end:str="right") -> Edge: #TODO: finally look up the correct coeffs for the unnormalized verices
+    self.align("right" if end == "left" else "left")
     tree, cat = self.fusion_tree, self.fusion_tree.category
 
     sname = "domain" if leg in tree.domain else "codomain"
@@ -311,7 +312,7 @@ class SymmetricTensor: # Make inherit from abcTensor???T OTO
     perm = rest + [leg] if end == "right" else [leg] + rest
     self.permute(**{f"{sname}_order": perm})
     oaxis = tree.axes(leg)[0]
-    old = [(a, self.degeneracy_tensors[charge_key(a)]) for a in tree.charge_assignments()]
+    old = [(a, self.blocks[charge_key(a)]) for a in tree.charge_assignments()]
 
     oleg, nleg, sib, par = tree.reverse_extremal_leg(leg, end)
     naxis = tree.axes(nleg)[0]
@@ -325,18 +326,18 @@ class SymmetricTensor: # Make inherit from abcTensor???T OTO
       E[charge_key(aa)] = factor * np.moveaxis(block, oaxis, naxis)
 
     assert set(E) == {charge_key(a) for a in tree.charge_assignments()}
-    self.degeneracy_tensors = E
+    self.blocks = E
 
   def remove_bubble(self) -> bool: # TODO: is this code still necessary? Maybe this can appear for monster trees?
     tree = self.fusion_tree
-    old = [(a, self.degeneracy_tensors[charge_key(a)]) for a in tree.charge_assignments()]
+    old = [(a, self.blocks[charge_key(a)]) for a in tree.charge_assignments()]
     res = tree.remove_bubble()
 
     if res is None:
       raise RuntimeError("Somethign failed when removing bubbles")  # Just continue?
     x, y, p, q = res
     # p and q survive on their intersection due to schur
-    self.degeneracy_tensors = {
+    self.blocks = {
       charge_key(b): sum(block for a, block in old if a[p] == a[q] and all(a[e] == b[e] for e in b if e in a)) for b in tree.charge_assignments()
     }
     return True
@@ -356,7 +357,7 @@ class SymmetricTensor: # Make inherit from abcTensor???T OTO
     assert len(self.fusion_tree.nodes) == 1
     UU, DD, VVt = {}, {}, {}
     for assignment in self.fusion_tree.charge_assignments():
-      block = self.degeneracy_tensors[charge_key(assignment)]
+      block = self.blocks[charge_key(assignment)]
       assert block.ndim == 2, f"Must be matrix for svd, was {block.ndim}"
       U, S, Vt = np.linalg.svd(block, full_matrices=False)
       UU[charge_key(assignment)] = U
@@ -387,13 +388,9 @@ class SymmetricTensor: # Make inherit from abcTensor???T OTO
     for m in tn.charge_assignments():
       ka = charge_key({e: m[e] for e in ta.edges})
       kb = charge_key({e: (m[a] if e is b else m[e]) for e in tb.edges})
-      block = np.tensordot(self.degeneracy_tensors[ka], other.degeneracy_tensors[kb], axes=(ax_a, ax_b))
+      block = np.tensordot(self.blocks[ka], other.blocks[kb], axes=(ax_a, ax_b))
       data[charge_key(m)] = np.transpose(block, perm)
     return SymmetricTensor.from_tree(tn, blocks=data)
-
-  # def contract(self, other:SymmetricTensor, legs_self : Sequence[Edge], legs_other : Sequence[Edge]) -> SymmetricTensor:
-  #  if len(legs_self) != len(legs_other):
-  #    raise ValueError("Need to contract legs of similar card")
 
   def conjugate(self):  #  Hmm this is inplace as well what to do
     tree = self.fusion_tree
@@ -401,9 +398,9 @@ class SymmetricTensor: # Make inherit from abcTensor???T OTO
     conj_data = {}
     # Hmm this doesnt seem as easy now
     perm = [tree.boundary.index(e) for e in new_tree.boundary]
-    data = {k: np.conj(np.transpose(b, perm)) for k, b in self.degeneracy_tensors.items()}
+    data = {k: np.conj(np.transpose(b, perm)) for k, b in self.blocks.items()}
     for a in self.fusion_tree.charge_assignments():
-      conj_data[charge_key(a)] = self.degeneracy_tensors[
+      conj_data[charge_key(a)] = self.blocks[
         charge_key(a)
       ].conjugate()  # This would be correct according to Fis25 but im not sure it is. If we had the translation function. what ami talking about
     return SymmetricTensor.from_tree(new_tree, blocks=data)
@@ -530,24 +527,33 @@ from symmnet.categories import SU2, Fib
 import copy
 
 
+from symmnet.fusiontree_v2 import four_operator_tree, draw
 def test_operator_contraction():
   # Tests the TL-projector really is a projector thereof
-  from symmnet.fusiontree_v2 import four_operator_tree, draw
-
   cat = Fib()
-  tree = four_operator_tree(cat, space=Space(cat, {Fib.TAU: 1}))  # 1/2 on every leg like for the projectors
-  tensor = SymmetricTensor.from_tree(
-    tree,
-    blocks={
+  #tree = four_operator_tree(cat, space=Space(cat, {Fib.TAU: 1}))  # 1/2 on every leg like for the projectors
+  #tensor = SymmetricTensor.from_tree(
+  #  tree,
+  #  blocks={
+  #    charge_key(assignment): np.full(
+  #      (1, 1, 1, 1),
+  #      0.0 if assignment[tree.internal_edges[0]] == Fib.VAC else 1.0,
+  #      dtype=complex,
+  #    )
+  #    for assignment in tree.charge_assignments()
+  #  },
+  #)
+  tau = cat.space([Fib.TAU])
+  tensor = SymmetricTensor(cat, [tau,tau],[tau,tau])
+  blocks={
       charge_key(assignment): np.full(
         (1, 1, 1, 1),
-        0.0 if assignment[tree.internal_edges[0]] == Fib.VAC else 1.0,
+        0.0 if assignment[tensor.fusion_tree.internal_edges[0]] == Fib.VAC else 1.0,
         dtype=complex,
       )
-      for assignment in tree.charge_assignments()
-    },
-  )
-
+      for assignment in tensor.fusion_tree.charge_assignments()
+    }
+  tensor.blocks = blocks
   print(draw(tensor.fusion_tree))
   print(tensor)
   t2 = copy.deepcopy(tensor)
