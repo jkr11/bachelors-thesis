@@ -27,16 +27,22 @@ class Edge:
     assert self.space is not None
     return self.space.degeneracy(sector)
 
+  def __eq__(self, other):
+    return (self.id == other.id) and (self.space == other.space)
+
+  def __hash__(self):
+    return hash((self.id, self.space))
+
 
 class NodeType(Enum):
   splitting = auto()
   fusion = auto()
 
 
-Trivalent = tuple[Edge, Edge, Edge]
+type Trivalent = tuple[Edge, Edge, Edge]
 
 
-def _node_ports(node: Trivalent, direction: NodeType) -> tuple[tuple[Edge, ...], tuple[Edge, ...]]:
+def _node_ports(node:Trivalent, direction:NodeType) -> tuple[tuple[Edge,...], tuple[Edge,...]]:
   if direction == NodeType.fusion:
     return node[:2], node[2:]
   if direction == NodeType.splitting:
@@ -63,8 +69,7 @@ class FusionTree:
     self._validate()
 
   @property
-  def boundary(self) -> tuple[Edge, ...]:
-    return self.domain + self.codomain
+  def boundary(self) -> tuple[Edge, ...]: return self.domain + self.codomain
 
   @property
   def edges(self) -> tuple[Edge, ...]:
@@ -78,8 +83,7 @@ class FusionTree:
 
   @property
   def internal_edges(self) -> tuple[Edge, ...]:
-    boundary = set(self.boundary)
-    return tuple(edge for edge in self.edges if edge not in boundary)
+    return tuple(edge for edge in self.edges if edge not in set(self.boundary))
 
   def _validate(self) -> None:
     if len(self.nodes) != len(self.directions):
@@ -91,11 +95,11 @@ class FusionTree:
   def axis_of(self) -> dict[Edge, int]:
     return {edge: i for i, edge in enumerate(self.boundary)}
 
-  def axes(self, *edges: Edge) -> tuple[int, ...]:
+  def axes(self, edges:Sequence[Edge]) -> tuple[int, ...]:
     return tuple(self.axis_of[e] for e in edges)
 
   @staticmethod
-  def _roles(node, direction: NodeType) -> tuple[Edge, Edge, Edge]:
+  def _roles(node, direction:NodeType) -> tuple[Edge, Edge, Edge]:
     if direction == NodeType.fusion:
       return node[0], node[1], node[2]
     else:
@@ -109,8 +113,6 @@ class FusionTree:
     given = [e for e  in edges if e.space is not None]#in edges if e.space is not None]  # Ignore dummiues where
 
     results = []
-    prod = product(*(e.sectors for e in given))
-    print("Product: ", list(prod))
     for values in product(*(e.sectors for e in given)):
       for full in self._complete(dict(zip(given, values)), edges):
         results.append({e: full[e] for e in edges})
@@ -252,13 +254,18 @@ class FusionTree:
     self.nodes = candidate_tree.nodes
     self.directions = candidate_tree.directions
     self._charge_assignments_cache = None
+    self.recompute = True # TODO: get rid of this
+    self._charge_assignments_cache = None
+    if key in legs: 
+      return legs[key], key in forward
+    return None
 
-  def _substitute_edge(self, old: Edge, new: Edge) -> None:
+  def _substitute_edge(self, old:Edge, new:Edge) -> None:
     self.nodes = [tuple(new if e is old else e for e in node) for node in self.nodes]
     self.domain = tuple(new if e is old else e for e in self.domain)
     self.codomain = tuple(new if e is old else e for e in self.codomain)
 
-  def fuse_legs(self, edge1: Edge, edge2: Edge) -> tuple[Edge, Edge, bool]:
+  def fuse_legs(self, edge1:Edge, edge2:Edge) -> tuple[Edge,Edge,bool]:
     assert self._legs_are_adjacent(edge1, edge2)
     # Technically we can also implement this one with F-moves. But adjacency is enough here, we want to keep these functions atomic
     k = next(i for i, node in enumerate(self.nodes) if edge1 in node and edge2 in node)
@@ -270,6 +277,7 @@ class FusionTree:
     side = list(getattr(self, side_name))
     i = min(side.index(edge1), side.index(edge2))
     assert {side[i], side[i + 1]} == {edge1, edge2}  # Move to before
+    assert edge1.space is not None and edge2.space is not None
     fspace = edge1.space * edge2.space
     vac = None
     fused_name = f"fuse_{edge1.id}{edge2.id}"
@@ -312,12 +320,8 @@ class FusionTree:
     direction: NodeType,
     assignment: dict[Edge, Sector],
   ) -> bool:
-    if direction == NodeType.fusion:
-      left, right = node[:2]
-      output = node[2]
-    else:
-      output = node[0]
-      left, right = node[1:]
+    if direction == NodeType.fusion: left, right, output = node # [:2]
+    else: output, left, right = node
     return self.category.N(assignment[left], assignment[right], assignment[output]) > 0
 
   # TODO: this only works if it is already in a position to be split back
@@ -372,13 +376,103 @@ class FusionTree:
           return x, y, p, q
     return None
 
+  @staticmethod
+  def insert(tree: FusionTree, other : FusionTree, a : Edge, b : Edge) -> FusionTree:
+    #assert tree.category == other.category, f"Was: {tree.category} vs {other.category}" SOmething is wrong with __eq__ for cats
+    # assert the localized (all are adjacent to be fused) condition here so we dont have to check
+    assert a.space == b.space, f"Were: {a.space} vs {b.space}"
+    assert (a in tree.codomain and b in other.domain) or (a in tree.domain and b in other.codomain), \
+      f"Failure: a={a} (tree.domain: {a in tree.domain}, tree.codomain: {a in tree.codomain}), " \
+      f"b={b} (other.domain: {b in other.domain}, other.codomain: {b in other.codomain})"
 
-# Some generators and getters past this point
+    assert not set(tree.edges) & set(other.edges), "rename the edges of the trees when inserting TODO hash?"
+    def splice(ee,i,ff): id = ee.index(i); l,r = ee[:id],ee[id+1:]; return l + ff + r
+    def delta(nn,a,b): return tuple(a if e is b else e for e in nn)
+    new_nodes = [delta(node,a,b) for node in other.nodes] # other or self? does it matter? do we need both?
+    domain,codomain = tuple(),tuple()
+    if a in tree.domain:
+      domain = splice(tree.domain, a, other.domain)
+      codomain = splice(other.codomain, b, tree.codomain)
+    elif a in tree.codomain: # I think lower and upper is harder than this 
+      domain = splice(other.domain, b, tree.domain)
+      codomain = splice(tree.codomain, a, other.codomain)
+    return FusionTree(
+      other.category,
+      #drop1(tree.domain, a) + drop1(other.domain, b),
+      #drop1(tree.codomain, a) + drop1(other.codomain, b), # These wrok regardless
+      domain,
+      codomain,
+      tuple(tree.nodes) + tuple(new_nodes),
+      tuple(tree.directions) + tuple(other.directions)
+    )
 
+  def invert_fusion_tree(self) -> FusionTree:
+    domain = self.codomain
+    codomain = self.domain
+    nodes = tuple(reversed([(t[1], t[2], t[0]) if d == NodeType.splitting else (t[2],t[0],t[1]) for t,d in zip(self.nodes, self.directions)]))
+    #nodes = tuple(reversed([(t[1], t[2], t[0]) for t in self.nodes]))
+    directions = tuple(
+      NodeType.splitting if d == NodeType.fusion else NodeType.fusion for d in reversed(self.directions)
+    )
+    return FusionTree(
+      category=self.category,
+      domain=domain,
+      codomain=codomain,
+      nodes=nodes,
+      directions=directions
+    )
 
-def left_aligned_tree(category, n: int, space: Space) -> FusionTree:
-  domain = tuple(Edge(f"d{i}", space) for i in range(n))
-  codomain = Edge("c0", space)
+  def dagger(self) -> FusionTree:
+    nodes = []
+    for node, d in zip(self.nodes, self.directions):
+      l, r, p = self._roles(node, d)
+      nodes.append((p, l, r) if d == NodeType.fusion else (l, r, p))
+    return FusionTree(self.category, self.codomain, self.domain,
+                      tuple(nodes), directions = tuple(
+      NodeType.splitting if d == NodeType.fusion else NodeType.fusion for d in reversed(self.directions)))
+
+  def spine_moves(self, side:str="left") -> list[Edge]:
+    """returns empty if the tree is `side` aligned, otherwise returns a list of moves to F-move it to an aligned form"""
+    # We go down the hypothetical spine of the left-algined tree
+    nodes = [(self._roles(n, d), d) for n, d in zip(self.nodes, self.directions)]
+    node_with_parent = {(p, d): (l, r) for (l, r, p), d in nodes}
+    is_child = {(e, d) for (l, r, _), d in nodes for e in (l, r)}
+    moves = []
+    for (l, r, p), d in nodes:
+      if (p, d) in is_child: continue # Cause not a root
+      while True:
+        spine,off = (l,r) if side == "left" else (r,l)
+        if (off, d) in node_with_parent: # Subtree to the right -> we rotate up
+          moves.append(r)
+        if (spine, d) not in node_with_parent: # left is a leaaf : we are done
+          break
+        l, r = node_with_parent[(spine, d)] # go down
+    return moves 
+
+  @staticmethod # TODO: comb for spaces too?
+  def _comb(legs, root, tag):
+    outs = [Edge(f"{tag}{k}") for k in range(len(legs) - 2)] + [root]
+    return list(zip([legs[0], *outs[:-1]], legs[1:], outs))
+
+  @staticmethod
+  def default(cat:FusionCategory,domain:tuple[Edge,...],codomain:tuple[Edge,...]) -> FusionTree:
+    n,m = len(domain),len(codomain)
+    if n == 0: domain = (Edge("vac_d", unit_space(cat)),)
+    if m == 0: codomain = (Edge("vac_c", unit_space(cat)),)
+    if n == 1 and m == 1: nodes,dirs = [(domain[0], Edge("vac", unit_space(cat)), codomain[0])], [NodeType.fusion] # TODO: convention
+    else:
+      if n == 1: coupled = domain[0]
+      elif m == 1: coupled = codomain[0]
+      else: coupled = Edge("coupled")
+      nodes,dirs = [],[]
+      if n >= 2:
+        nodes += FusionTree._comb(domain, coupled, "f")
+        dirs += [NodeType.fusion] * (n - 1)
+      if m >= 2:
+        nodes += [(p, l, r) for l, r, p in FusionTree._comb(codomain, coupled, "s")] # Cnj cmb TDD
+        dirs += [NodeType.splitting] * (m - 1)
+    return FusionTree(cat , domain, codomain, tuple(nodes), tuple(dirs))
+
 
   internal = tuple(Edge(f"i{i}") for i in range(n - 2))
   comp = internal + (codomain,)
@@ -391,6 +485,13 @@ def left_aligned_tree(category, n: int, space: Space) -> FusionTree:
 
   return FusionTree(category=category, domain=domain, codomain=(codomain,), nodes=tuple(nodes), directions=(NodeType.fusion,) * (n - 1))
 
+def four_operator_tree(category, space: Space, prefix:str="") -> FusionTree:
+  domain = tuple(Edge(f"{prefix}_d{i}", space) for i in range(2))
+  codomain = tuple(Edge(f"{prefix}_c{i}", space) for i in range(2))
+  internal = Edge(f"{prefix}_i0", None)
+  return FusionTree(category=category, domain=domain,codomain=codomain, 
+                    nodes=((domain[0],domain[1],internal), (internal, codomain[0], codomain[1])),
+                    directions=(NodeType.fusion, NodeType.splitting))
 
 
 def test_paper_su2_charge_sectors():
@@ -437,15 +538,6 @@ def test_paper_su2_charge_sectors():
     (4, 2, 2, 2, 2),
   ]
 
-def test_bend():
-  from symmnet.categories import Fib
-
-  tree = left_aligned_tree(Fib(), 2, Space(Fib(), {Fib.TAU: 1}))
-  print(tree.nodes)
-  print(tree.directions)
-  tree.reverse_extremal_leg(tree.domain[0], "left")
-  print(tree.nodes)
-  print(tree.directions)
 
 def test_bubble():
   from symmnet.categories import Fib
@@ -467,14 +559,15 @@ def test_two_bubbles_in_series():
   sp2 = Space(cat, {1 : 1})
 
   p, q = Edge("p", sp), Edge("q", sp2)
-  x1, y1, x2, y2 = (Edge(n, sp) for n in ("x1", "y1", "x2", "y2"))
+  x1, y1, x2, y2 = (Edge(n, None) for n in ("x1", "y1", "x2", "y2"))
   m = Edge("m")
   tree = FusionTree(
     cat, (p,), (q,),
-    ((p, x1, y1), (x1, y1, m), (m, x2, y2), (x2, y2, q)),
-    (NodeType.splitting, NodeType.fusion, NodeType.splitting, NodeType.fusion),
+    ((p, x1, m), (m, y1, y2), (y1, y2, x2 ), (x1,x2, q)),
+    (NodeType.splitting, NodeType.splitting, NodeType.fusion, NodeType.fusion),
   )
   print(tree.nodes)
+  print(draw(tree))
   tree.remove_bubble()
   print(tree.nodes)
   tree.remove_bubble()
@@ -484,8 +577,9 @@ def test_two_bubbles_in_series():
   print(tree.domain)
   print(tree.codomain)
 
+from symmnet.categories import SU2
+
 def test_table_45():
-  from symmnet.categories import SU2
 
   # Example Tables 4 and 5
   e1 = Edge("e1", Space(SU2(), {0: 1, 2: 2, 4: 3}))
@@ -496,15 +590,74 @@ def test_table_45():
 
   print("Before fuse:", tree.nodes)
   print("Old charges: ", tree.charge_assignments())
+  print(draw(tree))
   print(tree.codomain)
   tree.fuse_legs(e2, e3)
   print("After fuse: ", tree.nodes)
   print("CodomainL",tree.codomain)
   print("New charges:", tree.charge_assignments())
+  print(draw(tree)) # Fails on vacuum edges still
+
+def test_insert():
+  cat = SU2()
+  sp = Space(cat, {1: 1, 2: 1})
+
+  lower = left_aligned_tree(SU2(), 3, sp, prefix="a")
+  upper = left_aligned_tree(SU2(), 4, sp, prefix="b")
+  new = insert(lower, upper, lower.domain[-2], upper.codomain[-1])
+  print(new.nodes)
+  print(draw(new))
+
+
+
+def test_invert():
+  from symmnet.categories import Fib
+  V = Space(
+    category=Fib(),
+    multiplicities={
+      Fib.TAU: 1,
+    },
+  )
+  j1, j2, j3, j4 = (Edge(f"e{i}", V) for i in range(4))
+  j12 = Edge("j12", None)
+  tree = FusionTree(
+    category=Fib(),
+    domain=(j1, j2, j3),
+    codomain=(j4,),
+    nodes=(
+      (j1, j2, j12),
+      (j12, j3, j4),
+    ),
+    directions=(NodeType.fusion, NodeType.fusion),
+  )
+  print(draw(tree))
+  print(tree.nodes)
+  print(tree.charge_assignments())
+  ntree = tree.invert_fusion_tree()
+  print(ntree.nodes)
+  print(draw(ntree))
+  print(ntree.charge_assignments())
+
+def random_fusion_tree(cat, n, leaf_space, root_space):
+  import numpy as np
+  rng =  np.random.default_rng()
+  domain = [Edge(f"d{i}", leaf_space) for i in range(n)]
+  items, nodes = list(domain), []
+  while len(items) > 2:
+    i = int(rng.integers(len(items)-1))
+    nodes.append((items[i], items[i + 1], Edge(f"i{len(nodes)}")))
+    items[i : i + 2] = [nodes[-1][2]]
+  root = Edge("c", root_space)
+  nodes.append((items[0], items[1], root))
+  return FusionTree(cat, tuple(domain), (root,), tuple(nodes), (NodeType.fusion,) * (n - 1))
 
 
 if __name__ == "__main__":
-  test_bend()
-  test_bubble()
-  test_two_bubbles_in_series()
+  #test_bend()
+  ##test_bubble()
+  test_table_45()
+  #test_two_bubbles_in_series()
+  
   test_paper_su2_charge_sectors()
+  #test_insert()
+  #test_invert()
