@@ -29,11 +29,12 @@ class SymmetricTensor: # Make inherit from abcTensor???T OTO
     cat:FusionCategory,
     domain:Sequence[Space | Edge],
     codomain:Sequence[Space | Edge],
-    fill:str="zeros",
+    fill:str="random",
     blocks:Mapping[ChargeKey, np.ndarray]|None=None,
     *, 
     dtype=complex,
   ) -> None:
+    self.dtype = dtype
     self.fusion_tree = FusionTree.default(
       cat,
       tuple([_maybe_edge(s, f"d{i}") for i, s in enumerate(domain)]),
@@ -43,18 +44,19 @@ class SymmetricTensor: # Make inherit from abcTensor???T OTO
     if blocks is not None:
       self.blocks = blocks
     else:
-      self.fill_random_degeneracy_tensors(fill, dtype=dtype) # TODO: make ret
+      self.fill_random_degeneracy_tensors(type=fill, dtype=dtype) # TODO: make ret
     self._validate()
 
 
   @classmethod
-  def from_tree(cls, fusiontree:FusionTree, fill:str="random", blocks:Mapping[ChargeKey, np.ndarray]|None=None) -> SymmetricTensor:
+  def from_tree(cls, fusiontree:FusionTree, fill:str="random", blocks:Mapping[ChargeKey, np.ndarray]|None=None, dtype=complex) -> SymmetricTensor:
     self = cls.__new__(cls) # TODO is this really how you do it?
     self.fusion_tree = fusiontree
+    self.dtype = dtype
     if blocks is not None:
       self.blocks = blocks
     else:
-      self.fill_random_degeneracy_tensors(fill)
+      self.fill_random_degeneracy_tensors(fill,dtype=dtype)
     return self
 
   #@classmethod # TODO: split from_tree
@@ -135,7 +137,7 @@ class SymmetricTensor: # Make inherit from abcTensor???T OTO
       lines.append(f"  ... {len(assignments) - len(shown)} more blocks")
     return "\n".join(lines)
 
-  def fill_random_degeneracy_tensors(self, type:str, dtype=complex):
+  def fill_random_degeneracy_tensors(self, type:str="random", dtype=complex) -> None: # Somewhere there is a complex dtype slipping through
     rng = np.random.default_rng(seed=13371337)
     assigns = self.fusion_tree.charge_assignments()
 
@@ -143,11 +145,12 @@ class SymmetricTensor: # Make inherit from abcTensor???T OTO
     for aa in assigns:
       shape = tuple(edge.degeneracy(aa[edge]) for edge in self.fusion_tree.boundary)
       if type == "zeros":
-        r_block = np.zeros(shape)
+        r_block = np.zeros(shape, dtype=dtype)
       elif type == "ones":
-        r_block = np.ones(shape)
+        r_block = np.ones(shape, dtype=dtype)
       else:
-        r_block = rng.standard_normal(shape)
+        print("random init")
+        r_block = rng.standard_normal(shape).astype(dtype)/np.sqrt(2)
       data[charge_key(aa)] = r_block
     self.degeneracy_tensors = data
 
@@ -186,7 +189,7 @@ class SymmetricTensor: # Make inherit from abcTensor???T OTO
 
     self.degeneracy_tensors = new_data
 
-  def rmove(self, node_index: int, under: bool = False) -> None:
+  def rmove(self, node_index:int, under:bool=False) -> None:
     assignments = self.fusion_tree.charge_assignments()
     node = self.fusion_tree.nodes[node_index]
     if self.fusion_tree.directions[node_index] == NodeType.fusion:
@@ -213,22 +216,14 @@ class SymmetricTensor: # Make inherit from abcTensor???T OTO
     }
 
   # Well technically this is make siblings right?
-  def _make_adjacent(self, edge1: Edge, edge2: Edge) -> None:
-    if self.fusion_tree._legs_are_adjacent(edge1, edge2):
-      return
-    else:
-      for e in self.fusion_tree.path_between_edges(edge1, edge2):
-        self.fmove(e)
+  def _make_adjacent(self, edge1:Edge, edge2:Edge) -> None:
+    for e in self.fusion_tree.path_between_edges(edge1, edge2):
+      self.fmove(e)
     assert self.fusion_tree._legs_are_adjacent(edge1, edge2)
 
   def _swap_adjacent_legs(self, edge1: Edge, edge2: Edge) -> None:
-    # p#rint(f"Target: {edge1}, {edge2}")
-    # for edge in self.fusion_tree.path_between_edges(edge1, edge2):
-    #  self.fmove(edge)
     self._make_adjacent(edge1, edge2)
-    # print(self.fusion_tree.nodes)
     node_index = next(i for i, node in enumerate(self.fusion_tree.nodes) if edge1 in node and edge2 in node)
-
     self.rmove(node_index)
 
   def permute(
@@ -254,16 +249,16 @@ class SymmetricTensor: # Make inherit from abcTensor???T OTO
           current_index -= 1
 
   def fuse_legs(self, edge1: Edge, edge2: Edge) -> Edge:
-    print(f"Called fuse_legs({edge1},{edge2})")
+    #print(f"Called fuse_legs({edge1},{edge2})")
     tree = self.fusion_tree
-    ax1, ax2 = tree.axes(edge1, edge2)
+    ax1, ax2 = tree.axes([edge1, edge2])
     assert abs(ax1 - ax2) == 1, "legs must be adjacent"  # Does this always work? end to end test this
     axis = min(ax1, ax2)
     left, right = (edge1, edge2) if ax1 < ax2 else (edge2, edge1)
 
     old = [(a, self.blocks[charge_key(a)]) for a in tree.charge_assignments()]
     fused, parent, vac = tree.fuse_legs(left, right)
-    assert tree.axes(fused)[0] == axis
+    assert tree.axes([fused])[0] == axis
 
     rank_l = {s: i for i, s in enumerate(left.sectors)}
     rank_r = {s: i for i, s in enumerate(right.sectors)}
@@ -271,7 +266,7 @@ class SymmetricTensor: # Make inherit from abcTensor???T OTO
     def fuse_axis(deg, ax: int):
       s = deg.shape
       ret = deg.reshape(s[:ax] + (s[ax] * s[ax + 1],) + s[ax + 2 :])
-      print(f"Fusing {s} -> {ret.shape}")
+      #print(f"Fusing {s} -> {ret.shape}")
       return ret
 
     new_data = {}
@@ -282,15 +277,13 @@ class SymmetricTensor: # Make inherit from abcTensor???T OTO
           continue
         if b[fused] != a[parent]:
           continue
-        print("Reached")
         parts.append(((rank_l[a[left]], rank_r[a[right]]), fuse_axis(block, axis)))
 
       parts.sort(key=lambda p: p[0])
       keys = [k for k, _ in parts] # ORder?
-      print("Parts:", parts)
       if not parts:
         shape = [e.degeneracy(b[e]) for e in tree.boundary]
-        new_data[charge_key(b)] = np.zeros(shape, dtype=complex)
+        new_data[charge_key(b)] = np.zeros(shape, dtype=self.dtype)
         continue
       result = np.concatenate([m for _, m in parts], axis=axis)
       # assert result.shape[axis] == fused.degeneracy(b[fused])
@@ -300,7 +293,9 @@ class SymmetricTensor: # Make inherit from abcTensor???T OTO
     return fused
 
   def align(self, side:str="left") -> None:
-    while moves := self.fusion_tree.spine_moves(side): self.fmove(moves[0])
+    while moves := self.fusion_tree.spine_moves(side): 
+      print(moves[0])
+      self.fmove(moves[0])
 
   def bend_leg(self, leg:Edge, end:str="right") -> Edge: #TODO: finally look up the correct coeffs for the unnormalized verices
     self.align("right" if end == "left" else "left")
@@ -311,11 +306,11 @@ class SymmetricTensor: # Make inherit from abcTensor???T OTO
     rest = [e for e in side if e is not leg]
     perm = rest + [leg] if end == "right" else [leg] + rest
     self.permute(**{f"{sname}_order": perm})
-    oaxis = tree.axes(leg)[0]
+    oaxis = tree.axes([leg])[0]
     old = [(a, self.blocks[charge_key(a)]) for a in tree.charge_assignments()]
 
     oleg, nleg, sib, par = tree.reverse_extremal_leg(leg, end)
-    naxis = tree.axes(nleg)[0]
+    naxis = tree.axes([nleg])[0]
 
     E = {}
     for a, block in old:
@@ -345,12 +340,15 @@ class SymmetricTensor: # Make inherit from abcTensor???T OTO
   def fuse_to_operator(self):
     tree = self.fusion_tree
     while (d := len(tree.domain)) > 1:
-      self._make_adjacent(tree.domain[d - 1], tree.domain[d - 2])
-      self.fuse_legs(tree.domain[d - 1], tree.domain[d - 2])
+      self._make_adjacent(tree.domain[0], tree.domain[1])
+      self.fuse_legs(tree.domain[0], tree.domain[1])
     assert len(tree.domain) == 1
+    #print(draw(self.fusion_tree))
     while (c := len(tree.codomain)) > 1:
-      self._make_adjacent(tree.codomain[d - 1], tree.codomain[d - 2])
-      self.fuse_legs(tree.codomain[d - 1], tree.codomain[d - 2])
+      #self._make_adjacent(tree.codomain[c - 2], tree.codomain[c - 1])
+      #self.fuse_legs(tree.codomain[c - 2], tree.codomain[c - 1])
+      self._make_adjacent(tree.codomain[0], tree.codomain[1])
+      self.fuse_legs(tree.codomain[0], tree.codomain[1])
     assert len(tree.codomain) == 1
 
   def svd(self) -> tuple[SymmetricTensor, SymmetricTensor, SymmetricTensor]:
@@ -376,10 +374,10 @@ class SymmetricTensor: # Make inherit from abcTensor???T OTO
   def insert(self, other: SymmetricTensor, a: Edge, b: Edge) -> SymmetricTensor:
     from symmnet.util import drop
 
-    print(f"Calling inser({a},{b})")
+    #print(f"Calling inser({a},{b})")
     ta, tb = self.fusion_tree, other.fusion_tree
     tn = FusionTree.insert(ta, tb, a, b)
-    ax_a, ax_b = ta.axes(a)[0], tb.axes(b)[0]
+    ax_a, ax_b = ta.axes([a])[0], tb.axes([b])[0]
     # Axes for the new degen tensors (why is this not mentioned in the papers as a step? )
     axes = drop(ta.boundary, a) + drop(tb.boundary, b)  # These can be none TODO
     perm = [axes.index(e) for e in tn.boundary] # TODO: strip out old axis code 
@@ -388,6 +386,10 @@ class SymmetricTensor: # Make inherit from abcTensor???T OTO
     for m in tn.charge_assignments():
       ka = charge_key({e: m[e] for e in ta.edges})
       kb = charge_key({e: (m[a] if e is b else m[e]) for e in tb.edges})
+      if ka not in self.blocks or kb not in other.blocks:
+        shape = tuple(e.degeneracy(m[e]) for e in tn.boundary)
+        data[charge_key(m)] = np.zeros(shape, dtype=complex)
+        continue
       block = np.tensordot(self.blocks[ka], other.blocks[kb], axes=(ax_a, ax_b))
       data[charge_key(m)] = np.transpose(block, perm)
     return SymmetricTensor.from_tree(tn, blocks=data)
