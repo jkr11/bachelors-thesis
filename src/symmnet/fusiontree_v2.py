@@ -5,6 +5,7 @@ from collections.abc import Hashable, Sequence
 from dataclasses import dataclass, replace
 from enum import Enum, auto
 from itertools import product
+from typing import Literal
 
 from symmnet.categories import FusionCategory, Space, unit_space
 
@@ -105,18 +106,19 @@ class FusionTree:
     else:
       return node[1], node[2], node[0]
 
-  def charge_assignments(self) -> tuple[dict[Edge, Sector], ...]:
-    if self._charge_assignments_cache is not None and not self.recompute:
-      return self._charge_assignments_cache
+  def charge_assignments(self, force=True) -> tuple[dict[Edge, Sector], ...]:
+    #if self._charge_assignments_cache is not None and not self.recompute and not force:
+    #  return self._charge_assignments_cache
 
     edges = self.edges
-    given = [e for e  in edges if e.space is not None]#in edges if e.space is not None]  # Ignore dummiues where
+    #given = [e for e  in edges if e.space is not None]#in edges if e.space is not None]  # Ignore dummiues where
+    counts = Counter(e for node in self.nodes for e in node)
+    given = [e for e in edges if e.space is not None and counts[e] == 1]
 
     results = []
     for values in product(*(e.sectors for e in given)):
       for full in self._complete(dict(zip(given, values)), edges):
         results.append({e: full[e] for e in edges})
-
     self._charge_assignments_cache = tuple(results)
     self.recompute = False
     return self._charge_assignments_cache
@@ -198,23 +200,34 @@ class FusionTree:
     return path
 
   def rmove(self, node_index: int) -> None:
-    node = self.nodes[node_index]
+    node, direction = self.nodes[node_index], self.directions[node_index]
+    l,r,p = self._roles(node, direction)
     if self.directions[node_index] == NodeType.fusion:  # TODO: here a vertex class would be nice. Maybe?
-      moved_node = (node[1], node[0], node[2])
+      moved_node = (r,l,p)
     else:
-      moved_node = (node[0], node[2], node[1])
+      moved_node = (p,r,l)
 
     candidate_nodes = self.nodes.copy()
     candidate_nodes[node_index] = moved_node
-    candidate_tree = FusionTree(
-      category=self.category,
-      domain=self.domain,
-      codomain=self.codomain,
-      nodes=tuple(candidate_nodes),
-      directions=tuple(self.directions),
-    )
-    self.nodes = candidate_tree.nodes
+
+    domain, codomain = list(self.domain), list(self.codomain)
+    if l in domain and r in domain:
+      legs = domain
+    elif l in codomain and r in codomain:
+      legs = codomain
+    else:
+      raise NotImplementedError("R move needs samesided legs, bend first.")
+
+    i, j = legs.index(l), legs.index(r)
+    legs[i], legs[j] = legs[j], legs[i]
+
+    candidate_nodes = self.nodes.copy()
+    candidate_nodes[node_index] = moved_node
+    self.nodes = candidate_nodes
+    self.domain = tuple(domain)
+    self.codomain = tuple(codomain)
     self._charge_assignments_cache = None
+    self.recompute = True
 
   def fmove(self, edge: Edge) -> None:
     node_indices = [index for index, node in enumerate(self.nodes) if edge in node]
@@ -431,7 +444,7 @@ class FusionTree:
                       tuple(nodes), directions = tuple(
       NodeType.splitting if d == NodeType.fusion else NodeType.fusion for d in reversed(self.directions)))
 
-  def spine_moves(self, side:str="left") -> list[Edge]:
+  def _spine_moves(self, side:str="left") -> list[Edge]:
     """returns empty if the tree is `side` aligned, otherwise returns a list of moves to F-move it to an aligned form"""
     # We go down the hypothetical spine of the left-algined tree
     nodes = [(self._roles(n, d), d) for n, d in zip(self.nodes, self.directions)]
@@ -451,11 +464,11 @@ class FusionTree:
 
   @staticmethod # TODO: comb for spaces too?
   def _comb(legs, root, tag):
-    outs = [Edge(f"{tag}{k}") for k in range(len(legs) - 2)] + [root]
-    return list(zip([legs[0], *outs[:-1]], legs[1:], outs))
+    prods = [Edge(f"{tag}{k}") for k in range(len(legs) - 2)] + [root]
+    return list(zip([legs[0], *prods[:-1]], legs[1:], prods))
 
   @staticmethod
-  def default(cat:FusionCategory,domain:tuple[Edge,...],codomain:tuple[Edge,...]) -> FusionTree:
+  def default(cat:FusionCategory, domain:tuple[Edge,...], codomain:tuple[Edge,...]) -> FusionTree:
     n,m = len(domain),len(codomain)
     if n == 0: domain = (Edge("vac_d", unit_space(cat)),)
     if m == 0: codomain = (Edge("vac_c", unit_space(cat)),)
@@ -474,7 +487,7 @@ class FusionTree:
     return FusionTree(cat , domain, codomain, tuple(nodes), tuple(dirs))
 
 
-  internal = tuple(Edge(f"i{i}") for i in range(n - 2))
+  internal = tuple(Edge(f"{prefix}_i{i}") for i in range(n - 2))
   comp = internal + (codomain,)
 
   nodes = []
