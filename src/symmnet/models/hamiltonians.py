@@ -9,10 +9,8 @@ def fib_two_site_tensor(a:complex, b:complex) -> SymmetricTensor:
   tau = Fib.TAU
   V = fib.space(sectors = {tau:1})
   tensor = SymmetricTensor(fib, [V,V],[V,V], fill="zeros", dtype=complex)
-  print(tensor)
   tensor.set_block((tau,tau,tau,tau),(Fib.VAC,), np.array(a).reshape((1,1,1,1)))
   tensor.set_block((tau,tau,tau,tau),(tau,), np.array(b).reshape((1,1,1,1)))
-  print(tensor)
   return tensor
 
 def construct_golden_chain_two_sites():
@@ -23,10 +21,8 @@ def su2_two_site_tensor(a:complex, b:complex) -> SymmetricTensor:
   oh = 1
   V = su2.space([1]) # V_{1/2}
   tensor = SymmetricTensor(su2, [V,V],[V,V], fill="zeros", dtype=complex)
-  print(tensor.fusion_tree.charge_assignments())
   tensor.set_block((oh,oh,oh,oh),(0,), np.array(a).reshape((1,1,1,1)))
   tensor.set_block((oh,oh,oh,oh),(2,), np.array(b).reshape((1,1,1,1)))
-  print(tensor)
   return tensor
 
 def xxx_two_sites(J:float=1.0):
@@ -37,6 +33,7 @@ def construct_empty_mpo(cat:FusionCategory,phys_space:Space,bond_left:Space,bond
     cat,
     (Edge("bl", bond_left), Edge("pb", phys_space)),
     (Edge("pt", phys_space), Edge("br", bond_right)),
+    "zeros"
   )
   return tensor
 
@@ -115,12 +112,11 @@ if __name__ == "__main__":
   bm = next(e for e in two_site.fusion_tree.internal_edges if e.id == L.codomain[1].id)
   two_site.fmove(bm)
 
-  print(two_site)
 
   ref = xxx_two_sites(J=1.0)
 
   for s in (0, 2):
-    assert np.isclose(two_site.block((0,1, 1, 1, 1,0), (1,s,1)).item(), ref.block((1, 1, 1, 1), (s,)).item())
+    assert np.isclose(two_site.block((0,1, 1, 1, 1,0), (1,1,s)).item(), ref.block((1, 1, 1, 1), (s,)).item())
 
   from symmnet.categories import Fib
 
@@ -128,14 +124,16 @@ if __name__ == "__main__":
 
   two_site = L.contract(R, [L.codomain[1]], [R.domain[0]], prefix_other="r:")
   bm = next(e for e in two_site.fusion_tree.internal_edges if e.id == L.codomain[1].id)
+  print(two_site)
+  print(draw(two_site.fusion_tree))
   two_site.fmove(bm)
-
+  print(draw(two_site.fusion_tree))
   print(two_site)
 
   ref = construct_golden_chain_two_sites()
 
   for s in (Fib.VAC, Fib.TAU):
     assert np.isclose(
-      two_site.block((Fib.VAC, Fib.TAU, Fib.TAU, Fib.TAU, Fib.TAU, Fib.VAC), (Fib.TAU, s, Fib.TAU)).item(),
+      two_site.block((Fib.VAC, Fib.TAU, Fib.TAU, Fib.TAU, Fib.TAU, Fib.VAC), (Fib.TAU, Fib.TAU, s)).item(),
       ref.block((Fib.TAU, Fib.TAU, Fib.TAU, Fib.TAU), (s,)).item(),
     )
