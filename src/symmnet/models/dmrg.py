@@ -63,7 +63,24 @@ def merge_mps_tensors(L:SymmetricTensor, R:SymmetricTensor) -> SymmetricTensor:
   X.fuse_legs(p1,p2)
   return X
 
-from .dmrg_util import inner_product
+from symmnet.models.mps import _replace_edge
+def split_mps_tensor(M:SymmetricTensor,space:Space,prefix="bi",dir="right") -> tuple[SymmetricTensor,SymmetricTensor]:
+  (_,p) = M.domain
+  M.split_leg(p, Edge(f"l:{p.id}", space), Edge(f"r:{p.id}", space))
+  Md = M.conjugate() # Make LQ decomp instead
+  Md.bend_leg(Md.codomain[-1], "right") # (br*, p2) -> (bl,p1)
+  Qd,Rd = Md.qr()
+  R,L = Qd.conjugate(), Rd.conjugate()
+  R.bend_leg(R.codomain[-1], "right")
+
+  L = _replace_edge(L, L.codomain[0], Edge(prefix, L.codomain[0].space))
+  R = _replace_edge(R, R.domain[0], Edge(prefix, R.domain[0].space))
+
+  if dir=="right":
+    L, R = _orhto_left(L, R)
+  return L,R
+
+from symmnet.models.dmrg_util import inner_product
 
 def inner(B:SymmetricTensor, A:SymmetricTensor): #TODO: make swapped
   return inner_product(B,A)
@@ -100,17 +117,16 @@ def lanczos(R:SymmetricTensor,L:SymmetricTensor,A0:SymmetricTensor,W:SymmetricTe
 
 from symmnet.models.mps import _orhto_left, _ortho_right
 
-def dmrg_one_site(mpos:list[SymmetricTensor],maxsweeps:int=10,tol:float=1e-12) -> list[SymmetricTensor]:
+def dmrg_one_site(mpos:list[SymmetricTensor],maxbond=15,maxsweeps:int=10,tol:float=1e-12) -> tuple[list[SymmetricTensor],list[float]]:
   n = len(mpos)
   cat = mpos[0].cat
-  mps = build_full_mps(cat, n, mpos[0].domain[1].space, "random")
+  mps = build_full_mps(cat, n, mpos[0].domain[1].space, max_bond=maxbond, fill="random")
   print([A.codomain[0].space for A in mps])
   R,L = [None] * n, [None] * n
   R[n-1],L[0] = trivial_right(cat),trivial_left(cat)
   for i in range(n-1,0,-1):
     mps[i-1],mps[i] = _ortho_right(mps[i-1],mps[i])
     R[i-1] = update_right(R[i], mps[i], mpos[i], i)
-  print("Passed ortho")
   EE = []
   for sweep in range(maxsweeps):
     print("Sweep:", sweep)
@@ -132,10 +148,39 @@ def dmrg_one_site(mpos:list[SymmetricTensor],maxsweeps:int=10,tol:float=1e-12) -
     print(f"sweep {sweep}: E = {E:.12f}")
     if len(EE) > 1 and abs(EE[-1] - EE[-2]) < tol:
       break
-  return mps
+  return mps, EE
 
-def dmrg_two_site(mps:list[SymmetricTensor],mpos:list[SymmetricTensor],maxsweeps:int=10,tol:float=1e-12):
-  ... 
+def dmrg_two_site(mpos:list[SymmetricTensor],maxsweeps:int=10,maxbond:int=5,tol:float=1e-12):
+  n = len(mpos)
+  cat = mpos[0].cat
+  phys = mpos[0].domain[1].space
+  mps = build_full_mps(cat, n, mpos[0].domain[1].space, max_bond=maxbond, fill="random")
+  HH = [merge_mpo_tensors(mpos[j], mpos[j+1]) for j in range(n-1)]
+  print([A.codomain[0].space for A in mps])
+  R:list[SymmetricTensor|None] = [None] * n
+  L:list[SymmetricTensor|None] = [None] * n
+  R[n-1],L[0] = trivial_right(cat),trivial_left(cat)
+  EE = []
+  for i in range(n-1,0,-1):
+    mps[i-1],mps[i] = _ortho_right(mps[i-1],mps[i])
+    R[i-1] = update_right(R[i], mps[i], mpos[i], i)
+  for sweep in range(maxsweeps):
+    for j in range(n-2): 
+      #Hm = merge_mpo_tensors(mpos[j], mpos[j+1])
+      Am = merge_mps_tensors(mps[j], mps[j+1])
+      E, Amo = lanczos(R[j+1],L[j],Am,HH[j])
+      mps[j], mps[j+1]= split_mps_tensor(Amo,phys, mps[j].codomain[0].id, "right")
+      L[j+1] = update_left(L[j], mps[j], mpos[j], j)
+    for j in range(n-2, 0, -1):
+      Am = merge_mps_tensors(mps[j], mps[j+1])
+      E, Amo = lanczos(R[j+1],L[j],Am,HH[j])
+      mps[j], mps[j+1] = split_mps_tensor(Amo, phys, mps[j].codomain[0].id, "left")
+      R[j] = update_right(R[j + 1], mps[j + 1], mpos[j + 1], j + 1)
+    EE.append(E)
+    print(f"Sweep {sweep}: {E:.12f}")
+    if len(EE) > 2 and abs(EE[-1] - EE[-2]) < tol:
+      break
+  return mps, EE
 
 def expectation(mps:list[SymmetricTensor], mpos:list[SymmetricTensor]) -> complex:
   """<psi|O|psi>"""
@@ -156,11 +201,16 @@ def energy(mps, mpos, ids) -> complex:
 
 from symmnet.models.hamiltonians import mkXXX, Fib, mkGoldenChain
 from symmnet.models.mps import build_full_mps, singlet_chain_mps
+from time import time
 if __name__ == "__main__":
-  n_sites = 12
+  n_sites = 64
   mpot = mkGoldenChain.chain(n_sites)
-  opt = dmrg_one_site(mpot, maxsweeps=5)
-
+  start = time()
+  opt,hist = dmrg_two_site(mpos=mpot, maxsweeps=5, maxbond=10)
+  end = time() - start
+  print(f"Time taken: {end}")
+  print(hist)
   ids = identity_mpos(n_sites, Fib().space({Fib.TAU:1}), Fib())
   #ids = identity_mpos(n_sites, SU2().space({1:1}), SU2())
-  print(energy(opt, mpot, ids))
+  print(energy(opt, mpot, ids)/n_sites)
+  print("E0:", np.sqrt(5) - 3)
